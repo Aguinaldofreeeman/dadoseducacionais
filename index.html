@@ -238,7 +238,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
             cardLogin.style.display = 'none';
             cardPainel.style.display = 'block';
             btnSair.style.display = 'inline-block';
-            btnAreaAdmin.style.display = isAdmin ? 'inline-block' : 'none';
+            btnAreaAdmin.style.display = isAdmin ? 'inline-flex' : 'none';
 
             const nomeUsuario = (perfil && perfil.nome) ? perfil.nome : session.user.email;
             const funcaoUsuario = (perfil && perfil.funcao) ? ` (${perfil.funcao})` : '';
