@@ -184,6 +184,7 @@ function aPartirDeBanco(linhas){if(!Array.isArray(linhas)||linhas.length===0)ret
 /* ===== ESTADO ===== */
 let DB=mkSeed(),fonte='local';
 let cur=2,cmp=null,meta=25,metric='idx',vis='top',q='',selE='',tier='',band=null,ts={k:'idx',d:-1};
+let primeiraCarga=true;
 let ES=[],R=null,PV=new Map(),RC=null;
 const charts={sc:null,evo:null};
 const has=m=>!!DB.meses[m],L=m=>DB.meses[m].escolas,avail=()=>Object.keys(DB.meses).map(Number).sort((a,b)=>a-b);
@@ -309,9 +310,10 @@ function closeDrawer(){$('#ovl').classList.remove('show');$('#drawer').classList
 $('#ovl').onclick=closeDrawer;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
 /* ===== CONTROLES ===== */
-function setMonth(m){if(!has(m))return;cur=m;if(cmp===m)cmp=null;render();try{history.replaceState(null,'','?m='+m+(cmp?'&cmp='+cmp:''))}catch(e){}}
+function syncUrl(){try{history.replaceState(null,'','?m='+cur+(cmp?'&cmp='+cmp:''))}catch(e){}}
+function setMonth(m){if(!has(m))return;cur=m;if(cmp===m)cmp=null;render();syncUrl()}
 $('#mb').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled)setMonth(+b.dataset.m)});
-$('#cmpSel').onchange=e=>{cmp=e.target.value?+e.target.value:null;render()};
+$('#cmpSel').onchange=e=>{const v=e.target.value?+e.target.value:null;cmp=(v!=null&&v!==cur)?v:null;render();syncUrl()};
 $('#blast').onclick=()=>setMonth(avail().at(-1));
 $('#metric').onchange=e=>{metric=e.target.value;renderRank();renderHeat()};
 $('#vis').onchange=e=>{vis=e.target.value;renderRank()};
@@ -338,7 +340,10 @@ if(e1||!anos||!anos.length)throw new Error('sem dados');
 const{data,error}=await SB.from('resultados_khan').select('*').eq('ano',anos[0].ano).range(0,4999);
 if(error||!data||!data.length)throw new Error('consulta falhou');
 DB=aPartirDeBanco(data);fonte='supabase';
-cur=avail().at(-1);cmp=null;fillSchoolSelect();render();if(!silent)toast('Dados carregados do Supabase.');
+const u=new URLSearchParams(location.search),um=+u.get('m'),uc=+u.get('cmp'),a=avail();
+cur=(um>0&&has(um))?um:(!primeiraCarga&&has(cur)?cur:a.at(-1));
+cmp=(uc>0&&has(uc)&&uc!==cur)?uc:(cmp!=null&&has(cmp)&&cmp!==cur?cmp:null);
+primeiraCarga=false;fillSchoolSelect();render();syncUrl();if(!silent)toast('Dados carregados do Supabase.');
 }catch(err){fonte='local';
 if(!silent)toast('Sem dados no Supabase — usando semente local de fev/2026.','warn');}
 finally{btn.classList.remove('spin')}}
