@@ -87,7 +87,8 @@ input[type=range]{width:100%;accent-color:var(--p-amber);cursor:pointer}
 .ins .ii{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:14px;color:var(--legacy-c-9056f6b9);background:var(--ic);flex-shrink:0}
 .ins b{font-size:12.5px;display:block;margin-bottom:3px}.ins p{font-size:11.5px;color:var(--p-muted);line-height:1.45}
 .rank-ctl{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.rank-ctl select{flex:1;min-width:150px}
-.rank{display:flex;flex-direction:column;gap:3px;max-height:470px;overflow-y:auto}
+/* #rank (id) para vencer o .rank de badge do design/app.css, que fixa height:22px e esmaga a lista */
+#rank{display:flex;flex-direction:column;gap:3px;max-height:470px;overflow-y:auto;height:auto;min-width:0;padding:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;align-items:stretch;justify-content:flex-start}
 .rrow{display:grid;grid-template-columns:30px 1fr 92px;gap:11px;align-items:center;padding:7px 9px;border-radius:11px;cursor:pointer;transition:.15s}
 .rrow:hover{background:var(--p-chip)}.rrow .pos{font-weight:700;color:var(--p-muted);text-align:center;font-size:13px}
 .rrow .pos.medal{font-size:16px}.rrow .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
