@@ -70,7 +70,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
 
   <section class="card" aria-labelledby="heatTitle"><div class="card-h"><h2 id="heatTitle">Mapa semanal das escolas</h2><span class="hint">Todas as semanas disponíveis · indicador escolhido</span></div><div class="card-b heat" id="heat"></div></section>
 
-  <section class="card" aria-labelledby="tableTitle"><div class="card-h"><h2 id="tableTitle">Dados por escola</h2><div><button class="btn" id="csvBtn" type="button">Baixar CSV filtrado</button></div></div><div class="table-wrap" id="tableWrap"></div><div class="note" id="tableNote"></div></section>
+  <section class="card" aria-labelledby="tableTitle"><div class="card-h"><h2 id="tableTitle">Dados por escola</h2><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="csvBtn" type="button">Baixar CSV filtrado</button><button class="btn" id="csvWeeklyBtn" type="button" title="Uma linha por escola e semana, com todos os indicadores, respeitando os filtros atuais">Baixar CSV por semana</button></div></div><div class="table-wrap" id="tableWrap"></div><div class="note" id="tableNote"></div></section>
 
   <footer data-atualizacao="leia">Fonte: Escola Total.</footer>
 </div>
@@ -152,6 +152,53 @@ $("#tableWrap").addEventListener("click",function(e){var th=e.target.closest("[d
 bindSchoolClicks($("#ranking"));bindSchoolClicks($("#scatter"));bindSchoolClicks($("#heat"));bindTips($("#trend"));bindTips($("#scatter"));
 /* tema: controlado por design/theme.js */
 $("#csvBtn").addEventListener("click",function(){var rows=filtered(),headers=COLS.map(function(c){return c.l}),lines=[headers];rows.forEach(function(x){lines.push(COLS.map(function(c){if(c.k==="escola")return x.a.escola+" - "+x.a.codigo_escola;var v=x.a[c.k];return v==null?"":String(v).replace(".",",")}))});var csv="\ufeff"+lines.map(function(r){return r.map(function(v){return'"'+String(v).replace(/"/g,'""')+'"'}).join(";")}).join("\r\n"),blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="leitura_marilia_filtrado.csv";a.click();URL.revokeObjectURL(a.href);toast("CSV gerado")});
+/* Exportacao adicional: uma linha por escola x semana (detalhe semanal) */
+var CSV_SEMANAL_COLS=[
+  {l:"Ano",g:function(r){return r.ano}},
+  {l:"Semana",g:function(r){return r.semana_num}},
+  {l:"Periodo inicial",g:function(r){return dateBR(r.periodo_inicio)}},
+  {l:"Periodo final",g:function(r){return dateBR(r.periodo_fim)}},
+  {l:"Escola",g:function(r){return titleCase(r.escola)}},
+  {l:"Codigo da escola",g:function(r){return r.codigo_escola}},
+  {l:"Diretoria",g:function(r){return r.diretoria}},
+  {l:"Matriculas",g:function(r){return r.total_matriculas}},
+  {l:"Alunos ativos",g:function(r){return r.alunos_ativos}},
+  {l:"% ativos",g:function(r){return r.percentual_ativos}},
+  {l:"Paginas lidas",g:function(r){return r.paginas_lidas}},
+  {l:"Livros concluidos",g:function(r){return r.livros_concluidos}},
+  {l:"Tempo de leitura (min)",g:function(r){return r.tempo_leitura_min}},
+  {l:"Min/aluno/sem.",g:function(r){return r.tempo_semanal_aluno_min}},
+  {l:"% acertos",g:function(r){return r.percentual_acertos}},
+  {l:"Indice de questoes corretas",g:function(r){return r.indice_questoes_corretas}},
+  {l:"Arquivo de origem",g:function(r){return r.fonte_arquivo}}
+];
+function csvSemanalValor(v){if(v==null)return"";return typeof v==="number"?String(v).replace(".",","):String(v)}
+function csvSemanalCell(v){return'"'+csvSemanalValor(v).replace(/"/g,'""')+'"'}
+function exportarCsvSemanal(){
+  var semanas=new Set(st.weeks),key=st.sort.key,dir=st.sort.dir;
+  var itens=filtered().slice().sort(function(x,y){
+    if(key==="escola")return x.a.escola.localeCompare(y.a.escola,"pt-BR")*dir;
+    var a=x.a[key],b=y.a[key];if(a==null)return 1;if(b==null)return-1;return(a-b)*dir;
+  });
+  var linhas=[CSV_SEMANAL_COLS.map(function(c){return c.l})],total=0;
+  itens.forEach(function(item){
+    DATA.filter(function(r){return r.codigo_escola===item.key&&semanas.has(weekKey(r))})
+      .sort(function(a,b){return a.periodo_inicio.localeCompare(b.periodo_inicio)||a.semana_num-b.semana_num})
+      .forEach(function(r){
+        linhas.push(CSV_SEMANAL_COLS.map(function(c){return csvSemanalValor(c.g(r))}));
+        total++;
+      });
+  });
+  if(!total){toast("Nenhum dado no filtro para exportar");return}
+  var csv="\ufeff"+linhas.map(function(l){return l.map(csvSemanalCell).join(";")}).join("\r\n"),
+      blob=new Blob([csv],{type:"text/csv;charset=utf-8"}),
+      a=document.createElement("a"),url=URL.createObjectURL(blob);
+  a.href=url;a.download="leitura_marilia_por_escola_semana.csv";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url)},1000);
+  toast(total+" linha(s) por escola/semana exportada(s)");
+}
+$("#csvWeeklyBtn").addEventListener("click",exportarCsvSemanal);
 function toast(s){var t=$("#toast");t.textContent=s;t.hidden=false;setTimeout(function(){t.hidden=true},1800)}
 async function loadSupabase(){var status=$("#dataStatus"),cfg=window.LEITURA_CONFIG||{},client=window.supabaseClient||null;if(!client&&window.supabase&&cfg.supabaseUrl&&cfg.supabaseAnonKey)client=window.supabase.createClient(cfg.supabaseUrl,cfg.supabaseAnonKey);if(!client){status.textContent="Exibindo a semana incorporada à página. Configure config.js para consultar novas semanas no Supabase.";return}try{var table=cfg.table||"resultados_leitura_semanais",dir=cfg.diretoria||"MARILIA",all=[],from=0,size=1000;while(true){var resp=await client.from(table).select("*").eq("diretoria",dir).order("periodo_inicio",{ascending:true}).range(from,from+size-1);if(resp.error)throw resp.error;all=all.concat(resp.data||[]);if(!resp.data||resp.data.length<size)break;from+=size}if(!all.length)throw new Error("A tabela não retornou linhas");setData(all);var __sb=$("#sourceBadge");if(__sb)__sb.hidden=true;var __st=$("#dataStatus");if(__st)__st.hidden=true;}catch(err){console.warn("Leitura Marília: fallback local",err);status.textContent="Supabase indisponível; exibindo a semana incorporada à página. Detalhe: "+(err.message||"falha de consulta")+"."}}
 setData(EMBEDDED);loadSupabase();
