@@ -280,7 +280,7 @@ scales:{x:{ticks:{color:gv('--p-muted')},grid:{display:false}},y:{position:'left
 onClick:(e,el)=>{if(!el.length)return;const curMs=avail();const target=curMs[el[0].index];if(target!=null)toggleMonth(target)}}});themeCharts()}
 else{charts.evo.data.labels=labels;charts.evo.data.datasets[0].data=pcts;charts.evo.data.datasets[1].data=idxs;charts.evo.data.datasets[0].pointBackgroundColor=ms.map(m=>m===cur?'#2dd4bf':gv('--p-solid')||'#0e2138');charts.evo.update()}}
 const BANDS=[[0,5,'0–5%'],[5,15,'5–15%'],[15,30,'15–30%'],[30,50,'30–50%'],[50,Infinity,'50%+']];
-function renderBands(){const cnt=BANDS.map(b=>ES.filter(x=>x.pct*100>=b[0]&&x.pct*100<b[1]));const mx=maxOf(cnt,1)||1;const ri=BANDS.findIndex(b=>R.pct*100>=b[0]&&R.pct*100<b[1]);
+function renderBands(){const cnt=BANDS.map(b=>ES.filter(x=>x.pct*100>=b[0]&&x.pct*100<b[1]));const mx=maxOf(cnt.map(c=>c.length),1)||1;const ri=BANDS.findIndex(b=>R.pct*100>=b[0]&&R.pct*100<b[1]);
 $('#bands').innerHTML=BANDS.map((b,i)=>{const n=cnt[i].length,m=cnt[i].reduce((a,x)=>a+x.mat,0);const on=band&&band[0]===b[0];return'<div class="bcol'+(i===ri?' me':'')+(on?' on':'')+'" data-b="'+i+'" role="button" tabindex="0" aria-pressed="'+(!!on)+'"><b>'+n+'</b><div class="bbar" style="height:'+Math.max(3,n/mx*140)+'px"></div><span>'+b[2]+'</span><small>'+nf(m)+' mat.</small></div>'}).join('');
 $('#bandLeg').innerHTML='Faixa destacada contém a média regional ('+pct(R.pct)+').';
 $('#bands').querySelectorAll('.bcol').forEach(c=>c.onclick=()=>{const b=BANDS[+c.dataset.b];band=(band&&band[0]===b[0])?null:[b[0],b[1]];applyFilters()})}
