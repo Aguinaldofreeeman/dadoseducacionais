@@ -28,7 +28,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
 <section class="avg"><h2>Médias da Unidade Regional de Ensino</h2><p id="avgSub"></p><div class="items" id="avg"></div></section>
 <div class="legend"><span>(%) de Presença</span><span><i class="sq r"></i>Menor que 85%</span><span><i class="sq y"></i>Maior ou igual a 85% e menor que 90%</span><span><i class="sq g"></i>Maior ou igual a 90%</span></div>
 <section class="cards" id="cards"></section>
-<section class="panel fp"><div class="filters">
+<section class="panel fp"><div class="prow"><span class="plbl">Períodos</span><div class="pchips" id="pchips" role="group" aria-label="Períodos para a tabela de resultados — selecione manualmente quantos quiser"></div></div><div class="filters">
 <select id="filtro-periodo" title="Período"></select>
 <select id="filtro-escola"><option value="">Todas as escolas</option></select>
 <input id="filtro-busca" type="search" placeholder="Nome ou código da escola">
@@ -45,7 +45,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
 <article class="panel"><h2>Semáforo de presença</h2><p>Escolas e matrículas em cada faixa, no recorte atual.</p><div id="sem"></div></article>
 <article class="panel"><h2>Escolas PEI e demais escolas</h2><p>Comparação de presença e aulas dadas, respeitando os demais filtros.</p><div id="pei"></div></article>
 </section>
-<article class="panel"><h2>Resultados por unidade escolar</h2><p>Clique no título de uma coluna para ordenar. A ordenação inicial é pela presença.</p><div class="tw"><table><thead></thead><tbody id="tabela-resultados"></tbody></table></div><p class="s-resultados-presenca-1"><button class="btn" id="csv">Exportar CSV</button></p></article>
+<article class="panel"><h2>Resultados por unidade escolar</h2><p id="cmpd">Clique no título de uma coluna para ordenar. A ordenação inicial é pela presença.</p><div class="tw"><table id="tab-resultados"><thead></thead><tbody id="tabela-resultados"></tbody></table></div><p class="s-resultados-presenca-1"><button class="btn" id="csv">Exportar CSV</button></p></article>
 <p class="fonte" data-atualizacao="presenca">Fonte: Escola Total.</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -70,7 +70,7 @@ function norm(r){const g=(...k)=>pick(r,k),m=num(g('matriculas','matriculas_ativ
 /* ===== Painel ===== */
 const $=s=>document.querySelector(s),F=(v,d)=>(+v).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),nf=n=>Math.round(n).toLocaleString('pt-BR'),pc=v=>F(v,1)+'%',esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),sn=s=>s.replace(/ - \d+$/,''),fx=p=>p>=90?'g':p>=85?'y':'r',COR={g:'#16803c',y:'#facc15',r:'#dc2626'},FN={g:'Verde',y:'Amarelo',r:'Vermelho'};
 const selP=$('#filtro-periodo'),selE=$('#filtro-escola'),q=$('#filtro-busca'),fai=$('#filtro-faixa'),selPei=$('#filtro-pei'),sup=$('#filtro-sup'),vis=$('#filtro-ranking');
-let ROWS=[],BY={},LAB={},PER=[],CUR=[],ts={k:'pres',d:-1};
+let ROWS=[],BY={},LAB={},PER=[],CUR=[],SEL=[],ts={k:'pres',d:-1};
 const dl=(d,suf='')=>d==null?'<span class="empty">–</span>':'<span class="dl '+(d>.0001?'up':d<-.0001?'dn':'')+'">'+(d>.0001?'▲ ':d<-.0001?'▼ ':'')+F(Math.abs(d),1)+' p.p.'+suf+'</span>';
 function agg(l){const s=k=>l.reduce((a,x)=>a+x[k],0),m=s('mat'),w=x=>x.prev||1,sw=l.reduce((a,x)=>a+w(x),0)||1;return{n:l.length,mat:m,turmas:s('turmas'),pei:l.filter(x=>x.pei).length,pres:m?l.reduce((a,x)=>a+x.pres*x.mat,0)/m:0,ad:l.reduce((a,x)=>a+x.ad*w(x),0)/sw}}
 function agregarSemanas(perList){const g={};ROWS.filter(x=>perList.includes(x.per)).forEach(x=>{(g[x.cod]=g[x.cod]||[]).push(x)});return Object.values(g).map(l=>{l.sort((a,b)=>PER.indexOf(a.per)-PER.indexOf(b.per));const last=l[l.length-1];const sm=l.reduce((a,x)=>a+x.mat,0),sp=l.reduce((a,x)=>a+x.pres*x.mat,0),sv=l.reduce((a,x)=>a+x.prev,0),sa=l.reduce((a,x)=>a+x.ad*(x.prev||0),0);return{per:'consolidado',pl:'',escola:last.escola,cod:last.cod,pei:last.pei,mat:last.mat,pres:sm?sp/sm:0,prev:sv,ad:sv?sa/sv:0,turmas:last.turmas,matrizes:last.matrizes,sup:last.sup};});}
@@ -85,9 +85,32 @@ $(id).classList.toggle('warn',asc&&!sem);$(id).innerHTML=a.length?a.map((x,i)=>`
 function sema(l){const T=l.length||1,M=agg(l).mat||1;$('#sem').innerHTML=[['g','≥ 90%'],['y','85% a 90%'],['r','< 85%']].map(([c,d])=>{const a=l.filter(x=>fx(x.pres)===c),m=a.reduce((s,x)=>s+x.mat,0);return`<div class="f"><b><i class="sq ${c}"></i> ${FN[c]}<small>${d}</small></b><div class="bar big"><i style="width:${a.length/T*100}%;background:${COR[c]}"></i></div><strong>${a.length} escolas<small>${pc(m/M*100)} das matrículas</small></strong></div>`}).join('')}
 function peiP(l){$('#pei').innerHTML=[['Escolas PEI',l.filter(x=>x.pei)],['Demais escolas',l.filter(x=>!x.pei)]].map(([nm,a])=>{const g=agg(a);return g.n?`<div class="f"><b>${nm}<small>${g.n} escolas, ${nf(g.mat)} matrículas</small></b><div class="bar big"><i style="width:${g.pres}%;background:${COR[fx(g.pres)]}"></i></div><strong>${pc(g.pres)}<small>aulas dadas ${pc(g.ad)}</small></strong></div>`:`<div class="f"><b>${nm}</b><span class="empty">Nenhuma escola no recorte</span><span></span></div>`}).join('')}
 const COLS=[['escola','Escola'],['cod','Código'],['pei','PEI'],['mat','Matrículas'],['pres','Presença'],['dp','Evolução presença'],['prev','Aulas previstas'],['ad','Aulas dadas'],['da','Evolução aulas'],['turmas','Turmas'],['matrizes','Matrizes'],['sup','Supervisor(a)']],TX=['escola','cod','sup','matrizes'];
+const labCurto=p=>{const s=String(LAB[p]||p).split(' - ');return s.length>1?[s[0],s.slice(1).join(' - ')]:[s[0],'']};
+function renderChips(){$('#pchips').innerHTML=PER.map(p=>{const [n,dt]=labCurto(p),i=SEL.indexOf(p),c=SEL[SEL.length-1],b=SEL[0];const cl=i<0?'':p===c?' cur':' cmp';const tag=p===c?'<i>atual</i>':p===b?'<i>base</i>':i>=0?'<i>comp.</i>':'';return`<button type="button" class="pchip${cl}" data-p="${esc(p)}" aria-pressed="${i>=0}">${tag}${esc(n)}${dt?`<small>${esc(dt)}</small>`:''}</button>`}).join('')}
+function renderCmp(){
+const per=[...SEL],nomes=per.map(p=>labCurto(p)[0]),mapas=per.map(p=>new Map(filt(BY[p]||[]).map(x=>[x.escola,x])));
+const esc_=[...new Set(mapas.flatMap(m=>[...m.keys()]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+const thL=t=>'<th style="text-align:left">'+t+'</th>';
+$('thead').innerHTML='<tr>'+thL('Escola')+thL('Código')+per.map(p=>'<th>Presença '+esc(labCurto(p)[0])+'</th>').join('')+'<th>Δ presença</th>'+per.map(p=>'<th>Aulas dadas '+esc(labCurto(p)[0])+'</th>').join('')+'<th>Δ aulas</th></tr>';
+const celP=v=>v==null?'<td>–</td>':'<td><span class="bd '+fx(v)+'">'+pc(v)+'</span></td>',celA=v=>v==null?'<td>–</td>':'<td>'+pc(v)+'</td>';
+$('#tabela-resultados').innerHTML=esc_.length?esc_.map(e=>{const pr=mapas.map(m=>{const r=m.get(e);return r?r.pres:null}),ad=mapas.map(m=>{const r=m.get(e);return r?r.ad:null});
+const dP=pr[0]!=null&&pr[per.length-1]!=null?pr[per.length-1]-pr[0]:null,dA=ad[0]!=null&&ad[per.length-1]!=null?ad[per.length-1]-ad[0]:null;
+const cod=(mapas.find(m=>m.get(e))||new Map([[e,{}]])).get(e).cod||'';
+return`<tr><td>${esc(e)}</td><td>${esc(cod)}</td>${pr.map(celP).join('')}<td>${dl(dP)}</td>${ad.map(celA).join('')}<td>${dl(dA)}</td></tr>`}).join(''):'<tr><td colspan="'+(per.length*2+4)+'" class="empty">Nenhuma escola no recorte.</td></tr>';
+const aggs=per.map(p=>agg(filt(BY[p]||[])));
+const mP=aggs.map(a=>a.pres),mA=aggs.map(a=>a.ad);
+$('#tab-resultados').querySelector('tfoot')?.remove();
+const tf=document.createElement('tfoot');
+tf.innerHTML='<tr><td style="text-align:left">Média ponderada<small style="font-weight:400">'+agg(filt(BY[per[0]]||[])).n+' escolas no filtro</small></td><td></td>'+mP.map(v=>'<td>'+pc(v)+'</td>').join('')+'<td>'+dl(mP[per.length-1]-mP[0])+'</td>'+mA.map(v=>'<td>'+pc(v)+'</td>').join('')+'<td>'+dl(mA[per.length-1]-mA[0])+'</td></tr>';
+$('#tab-resultados').appendChild(tf);
+$('#cmpd').textContent='Períodos: '+nomes.join(', ')+'. As colunas Δ comparam '+nomes[per.length-1]+' com '+nomes[0]+'. A última linha traz a média ponderada por matrículas das escolas no filtro atual.'}
 const sorted=l=>[...l].sort((a,b)=>TX.includes(ts.k)?ts.d*String(a[ts.k]).localeCompare(String(b[ts.k]),'pt-BR',{numeric:true}):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
 let LT=[];
-function table(){$('thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}">${c[1]}${ts.k===c[0]?(ts.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
+function table(){renderChips();
+if(SEL.length>=2){renderCmp();return}
+$('#cmpd').textContent='Clique no título de uma coluna para ordenar. A ordenação inicial é pela presença.';
+$('#tab-resultados').querySelector('tfoot')?.remove();
+$('thead').innerHTML='<tr>'+COLS.map(c=>`<th data-k="${c[0]}">${c[1]}${ts.k===c[0]?(ts.d>0?' ▲':' ▼'):''}</th>`).join('')+'</tr>';
 $('#tabela-resultados').innerHTML=sorted(LT).map(x=>`<tr><td>${esc(x.escola)}</td><td>${esc(x.cod)}</td><td>${x.pei?'Sim':'Não'}</td><td>${nf(x.mat)}</td><td><span class="bd ${fx(x.pres)}">${pc(x.pres)}</span></td><td>${dl(x.dp)}</td><td>${nf(x.prev)}</td><td>${pc(x.ad)}</td><td>${dl(x.da)}</td><td>${nf(x.turmas)}</td><td>${esc(x.matrizes)}</td><td>${esc(x.sup)}</td></tr>`).join('')}
 function render(){const is3w=vis.value==='3w';let pPrevIdx,label;
 if(is3w){const lw=PER.slice(-3),i0=PER.indexOf(lw[0]),iN=PER.indexOf(lw[lw.length-1]);CUR=agregarSemanas(lw);pPrevIdx=i0-1;label='3 últimas semanas ('+(LAB[lw[0]]||lw[0])+' a '+(LAB[lw[lw.length-1]]||lw[lw.length-1])+')';}
@@ -105,13 +128,30 @@ function init(){BY={};LAB={};ROWS.forEach(x=>{(BY[x.per]=BY[x.per]||[]).push(x);
 PER=Object.keys(BY).filter(p=>/semana/i.test(LAB[p]||p));if(!PER.length)PER=Object.keys(BY);
 const semNum=p=>{const m=String(p).match(/(\d+)/);return m?+m[1]:1e9};
 PER.sort((a,b)=>semNum(a)-semNum(b));
+SEL=[PER[PER.length-1]];
 selP.innerHTML=PER.slice().reverse().map(p=>`<option value="${esc(p)}">${esc(LAB[p]||p)}</option>`).join('');selP.value=PER[PER.length-1];
 const U=k=>[...new Set(ROWS.map(x=>x[k]).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'pt-BR')),O=a=>a.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
 selE.innerHTML='<option value="">Todas as escolas</option>'+O(U('escola'));sup.innerHTML='<option value="">Todos(as) os(as) supervisores(as)</option>'+O(U('sup'));render()}
-[selP,selE,fai,selPei,sup,vis].forEach(el=>el.addEventListener('change',render));q.addEventListener('input',render);
-$('#limpar-filtros').onclick=()=>{[selE,q,fai,selPei,sup].forEach(e=>e.value='');selP.value=PER[PER.length-1];vis.value='top';render()};
+selP.addEventListener('change',()=>{SEL=[selP.value];render()});
+[selE,fai,selPei,sup,vis].forEach(el=>el.addEventListener('change',render));q.addEventListener('input',render);
+$('#pchips').addEventListener('click',e=>{const b=e.target.closest('.pchip');if(!b)return;const p=b.dataset.p,i=SEL.indexOf(p);
+if(i>=0){if(SEL.length===1)return;SEL.splice(i,1)}else SEL.push(p);
+SEL.sort((a,c)=>PER.indexOf(a)-PER.indexOf(c));
+selP.value=SEL[SEL.length-1];render()});
+$('#limpar-filtros').onclick=()=>{[selE,q,fai,selPei,sup].forEach(e=>e.value='');selP.value=PER[PER.length-1];SEL=[PER[PER.length-1]];vis.value='top';render()};
 document.addEventListener('click',e=>{const r=e.target.closest('[data-e]');if(r){selE.value=r.dataset.e;render()}const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:TX.includes(k)?1:-1};table()}});
-$('#csv').onclick=()=>{const t=[COLS.map(c=>c[1]).join(';'),...sorted(LT).map(x=>[x.escola,x.cod,x.pei?'Sim':'Não',x.mat,F(x.pres,1),x.dp==null?'':F(x.dp,1),x.prev,F(x.ad,1),x.da==null?'':F(x.da,1),x.turmas,x.matrizes,x.sup].join(';'))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='presenca-escolas.csv';a.click()};
+function csvText(){const per=[...SEL];
+if(per.length>=2){const nomes=per.map(p=>labCurto(p)[0]),mapas=per.map(p=>new Map(filt(BY[p]||[]).map(x=>[x.escola,x]))),esc_=[...new Set(mapas.flatMap(m=>[...m.keys()]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+const head=['Escola','Código'].concat(per.map(p=>'Presença '+labCurto(p)[0]),['Δ presença'],per.map(p=>'Aulas dadas '+labCurto(p)[0]),['Δ aulas']).join(';');
+const lin=esc_.map(e=>{const pr=mapas.map(m=>{const r=m.get(e);return r?r.pres:null}),ad=mapas.map(m=>{const r=m.get(e);return r?r.ad:null});
+const dP=pr[0]!=null&&pr[per.length-1]!=null?pr[per.length-1]-pr[0]:null,dA=ad[0]!=null&&ad[per.length-1]!=null?ad[per.length-1]-ad[0]:null;
+const cod=(mapas.find(m=>m.get(e))||new Map([[e,{}]])).get(e).cod||'';
+return[e,cod].concat(pr.map(v=>v==null?'':F(v,1)),[dP==null?'':F(dP,1)],ad.map(v=>v==null?'':F(v,1)),[dA==null?'':F(dA,1)]).join(';')});
+const aggs=per.map(p=>agg(filt(BY[p]||[]))),mP=aggs.map(a=>a.pres),mA=aggs.map(a=>a.ad);
+const med=['Média ponderada (regional)',''].concat(mP.map(v=>F(v,1)),[F(mP[per.length-1]-mP[0],1)],mA.map(v=>F(v,1)),[F(mA[per.length-1]-mA[0],1)]).join(';');
+return[head,...lin,med].join('\n')}
+return[COLS.map(c=>c[1]).join(';'),...sorted(LT).map(x=>[x.escola,x.cod,x.pei?'Sim':'Não',x.mat,F(x.pres,1),x.dp==null?'':F(x.dp,1),x.prev,F(x.ad,1),x.da==null?'':F(x.da,1),x.turmas,x.matrizes,x.sup].join(';'))].join('\n')}
+$('#csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvText()],{type:'text/csv'}));a.download='presenca-escolas.csv';a.click()};
 (async()=>{try{if(typeof supabaseClient!=='undefined'){const {data:{session}}=await supabaseClient.auth.getSession();if(!session){location.href='index.html';return}}
 ROWS=(await carregarLinhas()).map(norm).filter(x=>x.escola);if(!ROWS.length)throw new Error('nenhuma linha');init()}catch(e){$('#status-filtro').textContent='Não foi possível carregar os dados ('+e.message+'). Ajuste a função carregarLinhas() no início do script.';console.error(e)}})();
 </script>

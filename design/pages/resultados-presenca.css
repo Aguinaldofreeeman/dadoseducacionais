@@ -41,3 +41,16 @@ td{padding:8px 10px;border-bottom:1px solid var(--p-b);text-align:right;white-sp
 
 /* Estilos antes inline (1) */
 .s-resultados-presenca-1 { margin:12px 0 0 }
+/* Sele??o manual de per?odos (modelo khan/matific) */
+.prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.plbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-m)}
+.pchips{display:flex;gap:6px;flex-wrap:wrap}
+.pchip{padding:6px 12px;border:1px solid var(--p-b);border-radius:8px;background:var(--p-c);color:var(--p-t);font:600 12.5px/1.3 inherit;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;gap:1px}
+.pchip small{font-size:10.5px;font-weight:400;color:var(--p-m)}
+.pchip i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.pchip[aria-pressed="true"]{border-color:var(--p-a)}
+.pchip.cmp{background:color-mix(in srgb,var(--p-a) 15%,var(--p-c))}
+.pchip.cur{background:var(--p-a);color:var(--surface)}
+.pchip.cur small{color:var(--surface);opacity:.85}
+#tab-resultados tfoot td{font-weight:700;border-top:2px solid var(--p-b)}
+#tab-resultados tfoot small{display:block;font-size:10.5px;font-weight:400;color:var(--p-m)}
