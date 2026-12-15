@@ -159,6 +159,11 @@ transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);ove
 #cmpT{width:max-content;min-width:100%}
 #cmpT th,#cmpT td{padding:6px 7px;font-size:12px;white-space:nowrap}
 #cmpT th:first-child,#cmpT td:first-child{text-align:left}
+/* Coluna Escola fixa à esquerda quando a tabela rola na horizontal */
+#cmpT tbody td:first-child{position:sticky;left:0;z-index:2;background:var(--p-solid);border-right:1px solid var(--p-line2)}
+#cmpT tbody tr:hover td:first-child{background:var(--p-chip)}
+#cmpT thead th:first-child{position:sticky;left:0;top:0;z-index:5;background:var(--p-solid);border-right:1px solid var(--p-line2)}
+@media(max-width:760px){#cmpT th:first-child,#cmpT td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis}}
 #cmpT th:last-child,#cmpT td:last-child{min-width:68px}
 /* Coluna Média: média de cada escola entre os meses marcados */
 #cmpT th.av,#cmpT td.av{text-align:right;min-width:64px;font-weight:700;border-left:1px solid var(--p-line2);border-right:1px solid var(--p-line2);background:color-mix(in srgb,var(--warn,#b45309) 10%,transparent);color:var(--p-text)}

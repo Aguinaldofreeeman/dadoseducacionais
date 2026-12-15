@@ -355,11 +355,14 @@ $('#reset').onclick=()=>{q='';selE='';tier='';band=null;$('#q').value='';$('#sel
 $('#tb').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:k==='nome'?1:-1};renderTable(base())}});
 $('#tb thead').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest('th[data-k]');if(h){e.preventDefault();const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:k==='nome'?1:-1};renderTable(base())}});
 $('#hm').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){toggleMonth(+m.dataset.m);return}const n=e.target.closest('[data-e]');if(n)openDrawer(n.dataset.e)});
-$('#btnCsv').onclick=()=>{const sc=ch(),ordem=[...base()].sort((a,b)=>ts.k==='nome'?ts.d*a.nome.localeCompare(b.nome,'pt-BR'):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
-const linha=x=>[x.nome,x.cod,x.mat,x.alu,x.per,F(x.pct*100,2),x.real,x.acer??'',x.acc!=null?F(x.acc*100,2):'',x.tmin??'',x.tpa!=null?F(x.tpa,2):'',F(x.idx,3)].join(';');
+$('#btnCsv').onclick=()=>{const sc=ch(),MT=MET[metric],ordem=[...base()].sort((a,b)=>ts.k==='nome'?ts.d*a.nome.localeCompare(b.nome,'pt-BR'):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
+const soma=new Map(),cont=new Map();
+sc.forEach(m=>L(m).forEach(x=>{const v=x[metric];if(v==null)return;soma.set(x.escola,(soma.get(x.escola)||0)+v);cont.set(x.escola,(cont.get(x.escola)||0)+1)}));
+const fmtMedia=v=>v==null?'':(metric==='pct'||metric==='acc')?F(v*100,2):metric==='tpa'?F(v,1):metric==='idx'?F(v,3):F(v,0);
+const linha=x=>{const c=cont.get(x.escola);return[x.nome,x.cod,x.mat,x.alu,x.per,F(x.pct*100,2),x.real,x.acer??'',x.acc!=null?F(x.acc*100,2):'',x.tmin??'',x.tpa!=null?F(x.tpa,2):'',F(x.idx,3),fmtMedia(c?soma.get(x.escola)/c:null)].join(';')};
 const linhas=[];
 sc.forEach(m=>{const ix=new Map(L(m).map(x=>[x.escola,x]));ordem.forEach(x=>{const o=ix.get(x.escola)||x;linhas.push([MN[m-1],linha(o)].join(';'))})});
-const head='Mes;Escola;Codigo;Matriculas;Alunos ativos;Ativos periodo;% ativos;Realizadas;Acertadas;% acerto;Tempo min;Min por aluno;Índice semanal';
+const head='Mes;Escola;Codigo;Matriculas;Alunos ativos;Ativos periodo;% ativos;Realizadas;Acertadas;% acerto;Tempo min;Min por aluno;Índice semanal;Média ('+MT.lb+')';
 const nomeArq=sc.length===1?'khan-academy-'+MS[sc[0]-1].toLowerCase()+'-'+DB.ano+'.csv':'khan-academy-'+sc.length+'meses-'+DB.ano+'.csv';
 const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+head+'\n'+linhas.join('\n')],{type:'text/csv'}));a.download=nomeArq;a.click();toast(linhas.length+' linhas exportadas · '+sc.length+(sc.length>1?' meses':' mês')+'.')};
 function fillSchoolSelect(){$('#selE').innerHTML='<option value="">Todas as escolas</option>'+[...ES].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(x=>'<option value="'+esc(x.escola)+'">'+esc(x.escola)+'</option>').join('')}
