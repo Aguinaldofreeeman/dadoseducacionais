@@ -40,7 +40,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
 <main id="conteudo" tabindex="-1">
   <section class="panel period reveal">
     <div class="ph"><i class="fas fa-calendar-days" aria-hidden="true"></i><h2>Período letivo <span id="anoT">2026</span></h2><span class="hint">meses sem dados ficam desativados</span></div>
-    <p class="psub">Clique num mês para visualizá-lo. Use o seletor ao lado para comparar com outro mês importado.</p>
+    <p class="psub">Clique num mês para visualizá-lo. Clique em outros meses para comparar: pode marcar quantos quiser, e clicar de novo tira o mês. A comparação usa o primeiro e o último mês marcados.</p>
     <div class="chips" id="mb"></div>
     <div class="mrow">
       <div class="info" id="mi"></div>
@@ -120,6 +120,12 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     <div class="tw"><table class="hm" id="hm"></table></div>
   </article>
 
+  <article class="panel reveal" id="cmpPanel" hidden>
+    <div class="ph"><i class="fas fa-table-columns" aria-hidden="true"></i><h2>Comparação dos meses selecionados</h2><span class="hint" id="cmpHint"></span></div>
+    <p class="psub" id="cmpd"></p>
+    <div class="tw"><table id="cmpT"><thead></thead><tbody></tbody></table></div>
+  </article>
+
   <article class="panel reveal">
     <div class="ph"><i class="fas fa-table-list" aria-hidden="true"></i><h2>Todas as escolas</h2><span class="hint" id="tbCount"></span></div>
     <div class="tools">
@@ -188,13 +194,16 @@ function aPartirDeBanco(linhas){if(!Array.isArray(linhas)||linhas.length===0)ret
 let DB=mkSeed(),fonte='local';
 let cur=2,cmp=null,meta=25,metric='idx',vis='top',q='',selE='',tier='',band=null,ts={k:'idx',d:-1};
 let primeiraCarga=true;
+let sel=[2];
 let ES=[],R=null,PV=new Map(),RC=null;
 const charts={sc:null,evo:null};
 const has=m=>!!DB.meses[m],L=m=>DB.meses[m].escolas,avail=()=>Object.keys(DB.meses).map(Number).sort((a,b)=>a-b);
+const ch=()=>[...new Set(sel)].filter(has).sort((a,b)=>a-b),curDe=()=>{const c=ch();return c.length?c[c.length-1]:null},cmpDe=()=>{const c=ch();return c.length>1?c[0]:null};
 const MET={idx:{lb:'Índice semanal',fmt:dec,ref:()=>R.idx},pct:{lb:'% de alunos ativos',fmt:pct,ref:()=>R.pct},acc:{lb:'Taxa de acerto',fmt:pct,ref:()=>R.acc},tpa:{lb:'Tempo por aluno ativo',fmt:v=>F(v,1)+' min',ref:()=>R.tpa},real:{lb:'Atividades realizadas',fmt:nf,ref:()=>R.real/R.n},per:{lb:'Alunos ativos no período',fmt:nf,ref:()=>R.per/R.n}};
 function agg(l,sem){const s=k=>l.reduce((a,x)=>a+(x[k]||0),0);const mat=s('mat'),per=s('per'),real=s('real'),acer=s('acer'),tmin=s('tmin');
 return{n:l.length,mat,alu:s('alu'),per,real,acer,tmin,ini:s('ini'),pct:mat?per/mat:0,acc:real?acer/real:0,idx:mat?real/(mat*sem):0,tpa:per?tmin/per:0}}
-function prep(){ES=L(cur);const sem=DB.meses[cur].semanas;R=agg(ES,sem);PV=new Map();RC=null;
+function prep(){const c=ch();sel=c.length?c:[cur];cur=sel[sel.length-1];cmp=sel.length>1?sel[0]:null;
+ES=L(cur);const sem=DB.meses[cur].semanas;R=agg(ES,sem);PV=new Map();RC=null;
 if(cmp!=null&&has(cmp)){L(cmp).forEach(x=>PV.set(x.escola,x));RC=agg(L(cmp),DB.meses[cmp].semanas)}}
 function base(){const t=q.trim().toLowerCase();return ES.filter(x=>(!selE||x.escola===selE)&&(!t||x.escola.toLowerCase().includes(t))&&(!tier||(tier==='up'?x.idx>=R.idx:x.idx<R.idx))&&(band==null||(x.pct*100>=band[0]&&x.pct*100<band[1])))}
 function dm(v,p,t){if(cmp==null||p==null)return'';const d=v-p;if(Math.abs(d)<1e-9)return'<span class="dl">igual a '+MS[cmp-1]+'</span>';const x=t==='pp'?pp(Math.abs(d)):t==='rel'?(p?F(Math.abs(d/p)*100,0)+'%':'novo'):F(Math.abs(d),t==='idx'?3:1);return'<span class="dl '+(d>0?'up':'dn')+'"><i class="fas fa-arrow-trend-'+(d>0?'up':'down')+'"></i>'+x+' vs '+MS[cmp-1]+'</span>'}
@@ -209,9 +218,10 @@ function toast(m,t){const e=document.createElement('div');e.className='toast'+(t
 /* ===== RENDER ===== */
 function renderHero(){$('#heroTitle').innerHTML=MN[cur-1]+' <em>'+DB.ano+'</em>';$('#anoT').textContent=DB.ano;
 const sem=DB.meses[cur].semanas;$('#heroMeta').innerHTML='<span class="mchip"><i class="fas fa-school"></i>'+R.n+' escolas</span><span class="mchip"><i class="fas fa-calendar-week"></i>'+sem+' semanas</span><span class="mchip"><i class="fas fa-users"></i>'+nf(R.mat)+' matrículas</span><span class="mchip"><i class="fas fa-location-dot"></i>Diretoria Marília</span>'}
-function renderMonths(){const ms=avail();$('#mb').innerHTML=MN.map((n,i)=>{const m=i+1,h=has(m);const cl=m===cur?' cur':m===cmp?' cmp':'';const tag=m===cur?'<i>atual</i>':m===cmp?'<i>base</i>':'';return'<button type="button" class="mchipbtn'+cl+'" data-m="'+m+'" aria-pressed="'+(m===cur)+'" '+(h?'':'disabled')+'>'+tag+n+'<small>'+(h?(DB.meses[m].semanas+' sem.'):'sem dados')+'</small></button>'}).join('');
-$('#mi').innerHTML=cmp!=null?'Comparando <b>'+MN[cmp-1]+'</b> → <b>'+MN[cur-1]+'</b> de '+DB.ano+'.':'Mostrando <b>'+MN[cur-1]+' de '+DB.ano+'</b> · '+DB.meses[cur].semanas+' semanas.';
-const opts=['<option value="">Sem comparação</option>'].concat(ms.filter(m=>m!==cur).map(m=>'<option value="'+m+'"'+(m===cmp?' selected':'')+'>Comparar com '+MN[m-1]+'</option>'));$('#cmpSel').innerHTML=opts.join('');$('#cmpSel').disabled=ms.length<2}
+function renderMonths(){const ms=avail(),sc=ch(),c=sc[sc.length-1],p=sc.length>1?sc[0]:null;
+$('#mb').innerHTML=MN.map((n,i)=>{const m=i+1,h=has(m),on=sc.includes(m);const cl=m===c?' cur':on?' cmp':'';const tag=m===c?'<i>atual</i>':m===p?'<i>base</i>':on?'<i>comp.</i>':'';return'<button type="button" class="mchipbtn'+cl+'" data-m="'+m+'" aria-pressed="'+on+'" '+(h?'':'disabled')+'>'+tag+n+'<small>'+(h?(DB.meses[m].semanas+' sem.'):'sem dados')+'</small></button>'}).join('');
+$('#mi').innerHTML=sc.length>2?'Comparando <b>'+sc.length+' meses</b> ('+sc.map(m=>MS[m-1]).join(', ')+') de '+DB.ano+'. Os cards comparam <b>'+MS[c-1]+'</b> com <b>'+MS[p-1]+'</b>.':p!=null?'Comparando <b>'+MN[p-1]+'</b> → <b>'+MN[c-1]+'</b> de '+DB.ano+'.':'Mostrando <b>'+MN[c-1]+' de '+DB.ano+'</b> · '+DB.meses[c].semanas+' semanas.';
+const opts=['<option value="">Sem comparação</option>'].concat(ms.filter(m=>m!==c).map(m=>'<option value="'+m+'"'+(m===p?' selected':'')+'>Comparar com '+MN[m-1]+'</option>'));$('#cmpSel').innerHTML=opts.join('');$('#cmpSel').disabled=ms.length<2}
 function renderKPIs(){const c=RC;const cards=[
 {ic:'fa-users',kc:'var(--p-blue)',lb:'Matrículas',vl:nf(R.mat),sb:'alunos matriculados',dl:dm(R.mat,c&&c.mat,'rel')},
 {ic:'fa-user-check',kc:'var(--p-brand2)',lb:'Ativos no período',vl:nf(R.per),sb:pct(R.pct)+' das matrículas',dl:dm(R.pct,c&&c.pct,'pp')},
@@ -267,7 +277,7 @@ if(!charts.evo){charts.evo=new Chart($('#evoChart'),{type:'line',data:{labels,da
 {label:'Índice',data:idxs,borderColor:'#fbbf24',backgroundColor:'transparent',tension:.3,yAxisID:'y1',pointRadius:5,pointHoverRadius:8,borderDash:[5,4]}]},
 options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{color:gv('--p-muted'),usePointStyle:true,font:{family:'Inter',size:11}}},tooltip:{padding:10,cornerRadius:10}},
 scales:{x:{ticks:{color:gv('--p-muted')},grid:{display:false}},y:{position:'left',beginAtZero:true,ticks:{callback:v=>v+'%',color:gv('--p-muted')},grid:{color:'rgba(148,190,233,.1)'}},y1:{position:'right',beginAtZero:true,ticks:{color:gv('--p-muted')},grid:{display:false}}},
-onClick:(e,el)=>{if(!el.length)return;const curMs=avail();const target=curMs[el[0].index];if(target!=null)setMonth(target)}}});themeCharts()}
+onClick:(e,el)=>{if(!el.length)return;const curMs=avail();const target=curMs[el[0].index];if(target!=null)toggleMonth(target)}}});themeCharts()}
 else{charts.evo.data.labels=labels;charts.evo.data.datasets[0].data=pcts;charts.evo.data.datasets[1].data=idxs;charts.evo.data.datasets[0].pointBackgroundColor=ms.map(m=>m===cur?'#2dd4bf':gv('--p-solid')||'#0e2138');charts.evo.update()}}
 const BANDS=[[0,5,'0–5%'],[5,15,'5–15%'],[15,30,'15–30%'],[30,50,'30–50%'],[50,Infinity,'50%+']];
 function renderBands(){const cnt=BANDS.map(b=>ES.filter(x=>x.pct*100>=b[0]&&x.pct*100<b[1]));const mx=maxOf(cnt,1)||1;const ri=BANDS.findIndex(b=>R.pct*100>=b[0]&&R.pct*100<b[1]);
@@ -275,11 +285,20 @@ $('#bands').innerHTML=BANDS.map((b,i)=>{const n=cnt[i].length,m=cnt[i].reduce((a
 $('#bandLeg').innerHTML='Faixa destacada contém a média regional ('+pct(R.pct)+').';
 $('#bands').querySelectorAll('.bcol').forEach(c=>c.onclick=()=>{const b=BANDS[+c.dataset.b];band=(band&&band[0]===b[0])?null:[b[0],b[1]];applyFilters()})}
 function updateBandChip(){$('#bandChip').hidden=band==null;if(band)$('#bandChipTxt').textContent='Faixa '+BANDS.find(b=>b[0]===band[0])[2]}
-function applyFilters(){renderBands();updateBandChip();renderRank();renderTable(base())}
+function applyFilters(){renderBands();updateBandChip();renderRank();renderCmp();renderTable(base())}
 function renderHeat(){const ms=avail();if(ms.length<2){$('#hmPanel').hidden=true;return}$('#hmPanel').hidden=false;const k=metric,M=MET[k];$('#hmHint').textContent=M.lb;
   const mx=maxOf(ms.flatMap(m=>L(m).map(x=>+(x[k]||0))),1)||1;const ix=new Map(ms.map(m=>[m,new Map(L(m).map(x=>[x.escola,x]))]));
-  $('#hm').innerHTML='<thead><tr><th>Escola</th>'+ms.map(m=>'<th data-m="'+m+'" tabindex="0" role="button"'+(m===cur?' style="color:var(--p-brand)"':'')+'>'+MS[m-1]+'</th>').join('')+'</tr></thead><tbody>'+[...ES].sort((a,b)=>(b[k]||0)-(a[k]||0)).map(x=>'<tr><td class="n" data-e="'+esc(x.escola)+'" tabindex="0" role="button">'+esc(x.nome)+'</td>'+ms.map(m=>{const v=ix.get(m).get(x.escola);if(!v)return'<td class="c">—</td>';const a=Math.round((v[k]||0)/mx*82)+6;return'<td class="c" data-m="'+m+'" style="background:color-mix(in srgb,var(--p-brand) '+a+'%,var(--p-solid));'+(a>55?'color:var(--p-bg0)':'')+'" title="'+esc(x.nome)+' · '+MN[m-1]+': '+M.fmt(v[k]||0)+'">'+M.fmt(v[k]||0)+'</td>'}).join('')+'</tr>').join('')+'</tbody>'}
+  $('#hm').innerHTML='<thead><tr><th>Escola</th>'+ms.map(m=>'<th data-m="'+m+'" tabindex="0" role="button"'+(m===cur?' style="color:var(--p-brand)"':sel.includes(m)?' style="color:var(--p-amber)"':'')+'>'+MS[m-1]+'</th>').join('')+'</tr></thead><tbody>'+[...ES].sort((a,b)=>(b[k]||0)-(a[k]||0)).map(x=>'<tr><td class="n" data-e="'+esc(x.escola)+'" tabindex="0" role="button">'+esc(x.nome)+'</td>'+ms.map(m=>{const v=ix.get(m).get(x.escola);if(!v)return'<td class="c">—</td>';const a=Math.round((v[k]||0)/mx*82)+6;return'<td class="c" data-m="'+m+'" style="background:color-mix(in srgb,var(--p-brand) '+a+'%,var(--p-solid));'+(a>55?'color:var(--p-bg0)':'')+'" title="'+esc(x.nome)+' · '+MN[m-1]+': '+M.fmt(v[k]||0)+'">'+M.fmt(v[k]||0)+'</td>'}).join('')+'</tr>').join('')+'</tbody>'}
 const COLS=[['nome','Escola'],['mat','Matr.'],['per','Ativos'],['pct','% ativos'],['real','Realiz.'],['acer','Acert.'],['acc','Acerto'],['tmin','Tempo(h)'],['tpa','Min/aluno'],['idx','Índice']];
+function renderCmp(){const panel=$('#cmpPanel'),sc=ch();if(sc.length<2){panel.hidden=true;return}
+panel.hidden=false;const k=metric,M=MET[k],f=M.fmt;$('#cmpHint').textContent=M.lb;
+const nomes=new Set(base().map(x=>x.escola)),ix=new Map(sc.map(m=>[m,new Map(L(m).map(x=>[x.escola,x]))]));
+const mx=maxOf(sc.flatMap(m=>L(m).map(x=>+(x[k]||0))),1)||1;
+const rows=ES.filter(x=>nomes.has(x.escola)).map(x=>{const v=sc.map(m=>{const o=ix.get(m).get(x.escola);return o?+(o[k]||0):null});const fst=v.find(a=>a!=null),lst=[...v].reverse().find(a=>a!=null);return{e:x.escola,n:x.nome,v,d:fst==null||lst==null?null:lst-fst}});
+rows.sort((a,b)=>((b.v[b.v.length-1]??-1e9)-(a.v[a.v.length-1]??-1e9)));
+$('#cmpd').textContent='Meses: '+sc.map(m=>MS[m-1]).join(', ')+'. A coluna Δ compara '+MS[sc[sc.length-1]-1]+' com '+MS[sc[0]-1]+'. Valores de '+M.lb.toLowerCase()+', com os filtros da tabela aplicados.';
+$('#cmpT').innerHTML='<thead><tr><th style="text-align:left">Escola</th>'+sc.map(m=>'<th'+(m===cur?' style="color:var(--p-brand)"':'')+'>'+MS[m-1]+'</th>').join('')+'<th>Δ</th></tr></thead><tbody>'+(rows.length?rows.map(r=>'<tr><td class="n" data-e="'+esc(r.e)+'" style="text-align:left;cursor:pointer" title="'+esc(r.e)+'">'+esc(r.n)+'</td>'+r.v.map(v=>v==null?'<td class="c">—</td>':'<td class="c" style="background:color-mix(in srgb,var(--p-brand) '+Math.min(70,Math.round(Math.abs(v)/mx*55))+'%,transparent)">'+f(v)+'</td>').join('')+'<td class="c">'+(r.d==null?'—':(r.d>0?'▲ ':r.d<0?'▼ ':'')+f(Math.abs(r.d)))+'</td></tr>').join(''):'<tr><td colspan="'+(sc.length+2)+'" class="empty">Nenhuma escola no filtro.</td></tr>')+'</tbody>';
+$('#cmpT').querySelectorAll('td[data-e]').forEach(td=>td.onclick=()=>openDrawer(td.dataset.e))}
 function renderTable(l){if(!COLS.some(c=>c[0]===ts.k))ts={k:'idx',d:-1};
   $('#tb thead').innerHTML='<tr>'+COLS.map(c=>'<th scope="col" data-k="'+c[0]+'" tabindex="0" role="button" aria-sort="'+(ts.k===c[0]?(ts.d>0?'ascending':'descending'):'none')+'">'+c[1]+(ts.k===c[0]?(ts.d>0?' ▲':' ▼'):'')+'</th>').join('')+'</tr>';
   const rows=[...l].sort((a,b)=>ts.k==='nome'?ts.d*a.nome.localeCompare(b.nome,'pt-BR'):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
@@ -293,7 +312,7 @@ function themeCharts(){THEME_COLORS.muted=gv('--p-muted');THEME_COLORS.rose=gv('
 if(!window.Chart)return;const m=THEME_COLORS.muted,g=THEME_COLORS.grid;
 if(charts.sc){const o=charts.sc.options;o.scales.x.ticks.color=m;o.scales.y.ticks.color=m;o.scales.x.title.color=m;o.scales.y.title.color=m;o.scales.x.grid.color=g;o.scales.y.grid.color=g;charts.sc.update('none')}
 if(charts.evo){const o=charts.evo.options;o.plugins.legend.labels.color=m;o.scales.x.ticks.color=m;o.scales.y.ticks.color=m;o.scales.y1.ticks.color=m;o.scales.y.grid.color=g;charts.evo.update('none')}}
-function render(){prep();renderHero();renderMonths();renderKPIs();renderFunnel();renderRadar();renderRank();renderScatter();renderEvo();renderBands();updateBandChip();renderHeat();renderTable(base())}
+function render(){prep();renderHero();renderMonths();renderKPIs();renderFunnel();renderRadar();renderRank();renderScatter();renderEvo();renderBands();updateBandChip();renderHeat();renderCmp();renderTable(base())}
 
 /* ===== DRAWER ===== */
 function openDrawer(escola){const x=ES.find(e=>e.escola===escola);if(!x)return;const qn=['Referência','Precisão sem alcance','Alcance com apoio','Atenção'][quad(x)];
@@ -313,12 +332,13 @@ function closeDrawer(){$('#ovl').classList.remove('show');$('#drawer').classList
 $('#ovl').onclick=closeDrawer;document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDrawer()});
 
 /* ===== CONTROLES ===== */
-function syncUrl(){try{history.replaceState(null,'','?m='+cur+(cmp?'&cmp='+cmp:''))}catch(e){}}
-function setMonth(m){if(!has(m))return;cur=m;if(cmp===m)cmp=null;render();syncUrl()}
-$('#mb').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled)setMonth(+b.dataset.m)});
-$('#cmpSel').onchange=e=>{const v=e.target.value?+e.target.value:null;cmp=(v!=null&&v!==cur)?v:null;render();syncUrl()};
-$('#blast').onclick=()=>setMonth(avail().at(-1));
-$('#metric').onchange=e=>{metric=e.target.value;renderRank();renderHeat()};
+function syncUrl(){try{history.replaceState(null,'','?m='+ch().join(','))}catch(e){}}
+function toggleMonth(m){if(!has(m))return;const s=ch();if(s.includes(m)){if(s.length>1)sel=s.filter(x=>x!==m)}else{sel=s.concat(m)}render();syncUrl()}
+function setMonth(m){if(!has(m))return;sel=[m];render();syncUrl()}
+$('#mb').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b&&!b.disabled)toggleMonth(+b.dataset.m)});
+$('#cmpSel').onchange=e=>{const v=e.target.value?+e.target.value:null;sel=(v!=null&&has(v)&&v!==cur)?[v,cur]:[cur];render();syncUrl()};
+$('#blast').onclick=()=>{const a=avail();if(a.length)setMonth(a[a.length-1])};
+$('#metric').onchange=e=>{metric=e.target.value;renderRank();renderHeat();renderCmp()};
 $('#vis').onchange=e=>{vis=e.target.value;renderRank()};
 $('#metaRange').oninput=e=>{meta=+e.target.value;renderFunnel();renderRadar();if(metric==='pct')renderRank()};
 $('#q').oninput=e=>{q=e.target.value;renderTable(base())};
@@ -328,11 +348,14 @@ $('#bandClear').onclick=()=>{band=null;applyFilters()};
 $('#reset').onclick=()=>{q='';selE='';tier='';band=null;$('#q').value='';$('#selE').value='';$('#tier').value='';applyFilters()};
 $('#tb').addEventListener('click',e=>{const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:k==='nome'?1:-1};renderTable(base())}});
 $('#tb thead').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const h=e.target.closest('th[data-k]');if(h){e.preventDefault();const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:k==='nome'?1:-1};renderTable(base())}});
-$('#hm').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){setMonth(+m.dataset.m);return}const n=e.target.closest('[data-e]');if(n)openDrawer(n.dataset.e)});
-$('#btnCsv').onclick=()=>{const rows=[...base()].sort((a,b)=>ts.k==='nome'?ts.d*a.nome.localeCompare(b.nome,'pt-BR'):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
-const head='Mes;Escola;Codigo;Matriculas;Alunos ativos;Ativos periodo;% ativos;Realizadas;Acertadas;% acerto;Tempo min;Min por aluno;Iíndice semanal';
-const body=rows.map(x=>[MN[cur-1],x.nome,x.cod,x.mat,x.alu,x.per,F(x.pct*100,2),x.real,x.acer??'',x.acc!=null?F(x.acc*100,2):'',x.tmin??'',x.tpa!=null?F(x.tpa,2):'',F(x.idx,3)].join(';')).join('\n');
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+head+'\n'+body],{type:'text/csv'}));a.download='khan-academy-'+MS[cur-1].toLowerCase()+'-'+DB.ano+'.csv';a.click();toast(rows.length+' escolas exportadas.')};
+$('#hm').addEventListener('click',e=>{const m=e.target.closest('[data-m]');if(m){toggleMonth(+m.dataset.m);return}const n=e.target.closest('[data-e]');if(n)openDrawer(n.dataset.e)});
+$('#btnCsv').onclick=()=>{const sc=ch(),ordem=[...base()].sort((a,b)=>ts.k==='nome'?ts.d*a.nome.localeCompare(b.nome,'pt-BR'):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
+const linha=x=>[x.nome,x.cod,x.mat,x.alu,x.per,F(x.pct*100,2),x.real,x.acer??'',x.acc!=null?F(x.acc*100,2):'',x.tmin??'',x.tpa!=null?F(x.tpa,2):'',F(x.idx,3)].join(';');
+const linhas=[];
+sc.forEach(m=>{const ix=new Map(L(m).map(x=>[x.escola,x]));ordem.forEach(x=>{const o=ix.get(x.escola)||x;linhas.push([MN[m-1],linha(o)].join(';'))})});
+const head='Mes;Escola;Codigo;Matriculas;Alunos ativos;Ativos periodo;% ativos;Realizadas;Acertadas;% acerto;Tempo min;Min por aluno;Índice semanal';
+const nomeArq=sc.length===1?'khan-academy-'+MS[sc[0]-1].toLowerCase()+'-'+DB.ano+'.csv':'khan-academy-'+sc.length+'meses-'+DB.ano+'.csv';
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+head+'\n'+linhas.join('\n')],{type:'text/csv'}));a.download=nomeArq;a.click();toast(linhas.length+' linhas exportadas · '+sc.length+(sc.length>1?' meses':' mês')+'.')};
 function fillSchoolSelect(){$('#selE').innerHTML='<option value="">Todas as escolas</option>'+[...ES].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(x=>'<option value="'+esc(x.escola)+'">'+esc(x.escola)+'</option>').join('')}
 
 /* ===== SUPABASE ===== */
@@ -343,9 +366,14 @@ if(e1||!anos||!anos.length)throw new Error('sem dados');
 const{data,error}=await SB.from('resultados_khan').select('*').eq('ano',anos[0].ano).range(0,4999);
 if(error||!data||!data.length)throw new Error('consulta falhou');
 DB=aPartirDeBanco(data);fonte='supabase';
-const u=new URLSearchParams(location.search),um=+u.get('m'),uc=+u.get('cmp'),a=avail();
-cur=(um>0&&has(um))?um:(!primeiraCarga&&has(cur)?cur:a.at(-1));
-cmp=(uc>0&&has(uc)&&uc!==cur)?uc:(cmp!=null&&has(cmp)&&cmp!==cur?cmp:null);
+const u=new URLSearchParams(location.search),a=avail(),uc=+u.get('cmp');
+let req=(u.get('m')||'').split(',').map(x=>+x).filter(n=>n>0);
+if(uc>0&&!req.includes(uc))req.unshift(uc);
+req=req.filter(m=>has(m));
+if(req.length)sel=req;
+else if(primeiraCarga)sel=a.slice(-1);
+else{const keep=ch();sel=keep.length?keep:a.slice(-1)}
+if(!sel.length)sel=a.slice(-1);
 primeiraCarga=false;fillSchoolSelect();render();syncUrl();if(!silent)toast('Dados carregados do Supabase.');
 }catch(err){fonte='local';
 if(!silent)toast('Sem dados no Supabase — usando semente local de fev/2026.','warn');}
@@ -353,8 +381,11 @@ finally{btn.classList.remove('spin')}}
 $('#btnRefresh').onclick=()=>carregarSupabase(false);
 
 /* ===== BOOT ===== */
-(function(){const u=new URLSearchParams(location.search);const m=+u.get('m'),c=+u.get('cmp');
-if(has(m))cur=m;if(has(c)&&c!==cur)cmp=c;fillSchoolSelect();render();carregarSupabase(true)})();
+(function(){const u=new URLSearchParams(location.search),uc=+u.get('cmp');
+let req=(u.get('m')||'').split(',').map(x=>+x).filter(n=>n>0);
+if(uc>0&&!req.includes(uc))req.unshift(uc);
+req=req.filter(has);if(req.length)sel=req;
+fillSchoolSelect();render();carregarSupabase(true)})();
 })();
 </script>
 </body>
