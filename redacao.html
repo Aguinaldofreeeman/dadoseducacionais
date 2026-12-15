@@ -460,10 +460,31 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
     (async function () {
       if (typeof supabaseClient === 'undefined' || !supabaseClient) return;
       try {
-        const { data, error } = await supabaseClient.from('resultados_redacao').select('*').order('ano', { ascending: false });
-        if (error || !data || data.length < 20) return;
-        const ano = data[0].ano;
-        const linhas = data.filter(r => r.ano === ano);
+        const { data: anos, error: erroAno } = await supabaseClient
+          .from('resultados_redacao')
+          .select('ano')
+          .order('ano', { ascending: false })
+          .limit(1);
+        if (erroAno || !anos || !anos.length) return;
+
+        const ano = anos[0].ano;
+        const tamanhoPagina = 500;
+        const linhas = [];
+        for (let inicio = 0; ; inicio += tamanhoPagina) {
+          const { data: pagina, error } = await supabaseClient
+            .from('resultados_redacao')
+            .select('*')
+            .eq('ano', ano)
+            .order('quinzena', { ascending: true })
+            .order('escola', { ascending: true })
+            .range(inicio, inicio + tamanhoPagina - 1);
+          if (error) throw error;
+          if (!pagina || !pagina.length) break;
+          linhas.push(...pagina);
+          if (pagina.length < tamanhoPagina) break;
+        }
+        if (linhas.length < 20) return;
+
         const qs = [...new Set(linhas.map(r => Number(r.quinzena)))].sort((a, b) => a - b);
         const posicao = {};
         qs.forEach((q, k) => { posicao[q] = k; });
