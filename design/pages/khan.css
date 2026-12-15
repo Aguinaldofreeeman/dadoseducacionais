@@ -156,6 +156,10 @@ transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);ove
 .s-khan-5 { margin-bottom:18px }
 
 /* Linha de média na tabela de comparação dos meses selecionados */
+#cmpT{width:max-content;min-width:100%}
+#cmpT th,#cmpT td{padding:6px 7px;font-size:12px;white-space:nowrap}
+#cmpT th:first-child,#cmpT td:first-child{text-align:left}
+#cmpT th:last-child,#cmpT td:last-child{min-width:68px}
 #cmpT tfoot td{position:sticky;bottom:0;z-index:2;font-weight:700;border-top:2px solid var(--p-line2);background:color-mix(in srgb,var(--p-brand) 9%,var(--p-surface));white-space:nowrap}
 #cmpT tfoot small{font-weight:500;font-size:10px;color:var(--p-muted);margin-left:4px}
 #cmpT tfoot td:first-child{left:0;z-index:3}
