@@ -74,11 +74,11 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     let periodosOriginais = [];
     let escolasOriginais = [];
     let mesesSelecionados = [];
+    let fonteDados = 'csv';
+    let anoDados = null;
 
 
     function prepararDados() {
-      periodosOriginais = DADOS.periodos.map(p => ({...p}));
-      escolasOriginais = DADOS.escolas.map(e => ({...e, serie: e.serie ? [...e.serie] : []}));
       periodos = DADOS.periodos;
       total = periodos.map(p => ({ n: p.notaTotal, i: p.indiceTotal }));
       escolas = DADOS.escolas.map(e => {
@@ -97,7 +97,8 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     }
     
     function mesesDisponiveis() {
-      return [...new Set(periodosOriginais.map(p => p.mes))].sort();
+      // Preserva a ordem cronológica apresentada pelos dados de origem.
+      return [...new Set(periodosOriginais.map(p => p.mes))];
     }
 
     function aplicarFiltroMes() {
@@ -269,7 +270,7 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
         : rotuloOrdem(ordem.campo).toLowerCase() +
           (ordem.campo === 'nome' ? (ordem.dir < 0 ? ' (Z–A)' : ' (A–Z)') : (ordem.dir < 0 ? ' (maior)' : ' (menor)'));
       sub.textContent = (destaque !== 'todos' ? '🔟 ' + rotuloFiltro + ' — ' : '') + lista.length + ' de ' + escolas.length + ' unidades · ' + periodos.length +
-        ' quinzenas · ordenado por ' + ordenadoPor + '.';
+        (periodos.length === 1 ? ' quinzena · ordenado por ' : ' quinzenas · ordenado por ') + ordenadoPor + '.';
 
       const regional = '<tr class="regional"><td>MARILIA · Regional</td>' + periodos.map((p, k) =>
         '<td class="i' + (total[k].i == null ? ' vazio' : '') + '">' + fmtI(total[k].i) + '</td>' +
@@ -288,6 +289,8 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
     }
 
     function atualizarRodape(fonte, ano) {
+      fonteDados = fonte;
+      anoDados = ano == null ? null : ano;
       const origem = fonte === 'supabase'
         ? 'Origem: Supabase (resultados_redacao) · ano letivo ' + ano + ' · importada via admin.html'
         : 'Origem: REDACAO_QUINZENAL.csv (dados embutidos na página)';
@@ -298,6 +301,12 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
     }
 
     function iniciarPagina() {
+      // Captura a fonte somente na primeira inicialização. A preparação dos
+      // painéis nunca deve substituir esta cópia pelos dados já filtrados.
+      if (!periodosOriginais.length) {
+        periodosOriginais = DADOS.periodos.map(p => ({...p}));
+        escolasOriginais = DADOS.escolas.map(e => ({...e, serie: e.serie ? [...e.serie] : []}));
+      }
       aplicarFiltroMes();
       prepararDados();
       renderChipsMeses();
@@ -309,6 +318,28 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
       renderOpcoes();
       renderCards();
       render();
+    }
+
+    function atualizarVisaoMeses() {
+      const escolaAtual = selectEscola.value;
+      aplicarFiltroMes();
+      prepararDados();
+      renderChipsMeses();
+      selectEscola.innerHTML = '<option value="">Todas as Escolas</option><option disabled>— Escolas —</option>' +
+        [...escolas].sort((a, b) => a.escola.localeCompare(b.escola, 'pt-BR'))
+          .map(x => '<option value="' + esc(x.escola) + '">' + esc(x.escola) + '</option>').join('');
+      if (escolaAtual && escolas.some(e => e.escola === escolaAtual)) selectEscola.value = escolaAtual;
+      if (extra) {
+        extra = null;
+        ordem = { campo: 'nome', dir: 1 };
+      }
+      subtitulo.textContent = 'Diretoria de Ensino — Região de Marília · ' + escolas.length + ' escolas · ' +
+        periodos.length + (periodos.length === 1 ? ' quinzena (' : ' quinzenas (') + lancadas.length + ' com lançamento)';
+      renderOpcoes();
+      renderCards();
+      render();
+      atualizarRodape(fonteDados, anoDados);
+      if (typeof window.iniciarDashboard === 'function') window.iniciarDashboard();
     }
 
     q.oninput = render;
@@ -325,27 +356,15 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
       } else {
         mesesSelecionados.push(m);
       }
-      aplicarFiltroMes();
-      prepararDados();
-      renderChipsMeses();
-      render();
-      renderOpcoes();
+      atualizarVisaoMeses();
     });
     document.getElementById('btn-todos-meses').onclick = function() {
       mesesSelecionados = [];
-      aplicarFiltroMes();
-      prepararDados();
-      renderChipsMeses();
-      render();
-      renderOpcoes();
+      atualizarVisaoMeses();
     };
     document.getElementById('btn-limpar-meses').onclick = function() {
       mesesSelecionados = [];
-      aplicarFiltroMes();
-      prepararDados();
-      renderChipsMeses();
-      render();
-      renderOpcoes();
+      atualizarVisaoMeses();
     };
     ordemSel.onchange = function () {
       ordem = { campo: ordemSel.value, dir: ordemSel.value === 'nome' ? 1 : -1 };
@@ -356,11 +375,32 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
 
     /* Exportar CSV da visão atual */
     function exportCSVRedacao() {
-      const linhas = ['Escola;Código;Média Nota;Média Índice;Última Nota;Último Índice' +
-        periodos.map((_, k) => ';Q' + (k + 1) + ' I;Q' + (k + 1) + ' N').join('')];
-      escolas.forEach(e => {
-        const row = [esc(e.escola), esc(e.codigo || ''),
-          fmtN(e.medN || 0), fmtI(e.medI || 0),
+      const csv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+      const termo = q.value.trim().toLowerCase();
+      const alvo = selectEscola.value;
+      let lista = escolas.filter(e => (!alvo || e.escola === alvo) &&
+        (!termo || e.escola.toLowerCase().includes(termo) || String(e.codigo || '').includes(termo)));
+      if (ordem.campo === 'nome') {
+        lista.sort((a, b) => ordem.dir * a.escola.localeCompare(b.escola, 'pt-BR'));
+      } else {
+        lista.sort((a, b) => {
+          const va = valor(a, ordem.campo), vb = valor(b, ordem.campo);
+          if (va == null && vb == null) return a.escola.localeCompare(b.escola, 'pt-BR');
+          if (va == null) return 1;
+          if (vb == null) return -1;
+          return ordem.dir * (va - vb);
+        });
+      }
+      if (destaque === 'top') lista = lista.sort((a, b) => (b.medN ?? -Infinity) - (a.medN ?? -Infinity)).slice(0, 10);
+      else if (destaque === 'bottom') lista = lista.sort((a, b) => (a.medN ?? Infinity) - (b.medN ?? Infinity)).slice(0, 10);
+
+      const linhas = [[
+        'Escola', 'Código', 'Média Nota', 'Média Índice', 'Última Nota', 'Último Índice',
+        ...periodos.flatMap(p => [p.periodo + ' · Índice', p.periodo + ' · Nota'])
+      ].map(csv).join(';')];
+      lista.forEach(e => {
+        const row = [e.escola, e.codigo || '',
+          fmtN(e.medN), fmtI(e.medI),
           fmtN(e.serie[kUltimo] && e.serie[kUltimo].n != null ? e.serie[kUltimo].n : null),
           fmtI(e.serie[kUltimo] && e.serie[kUltimo].i != null ? e.serie[kUltimo].i : null)];
         periodos.forEach((_, k) => {
@@ -368,7 +408,7 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
           row.push(fmtI(s.i != null ? s.i : null));
           row.push(fmtN(s.n != null ? s.n : null));
         });
-        linhas.push(row.join(';'));
+        linhas.push(row.map(csv).join(';'));
       });
       const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' });
       const a = document.createElement('a');
@@ -408,10 +448,10 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
         if (regional) periodosBd.forEach((p, k) => { p.indiceTotal = regional.serie[k].i; p.notaTotal = regional.serie[k].n; });
         const escolasBd = Object.keys(mapa).filter(n => !/^MARILIA$/i.test(n)).map(n => mapa[n]);
         if (!escolasBd.length) return;
-        periodosOriginais = periodosBd.map(p => ({...p}));
-        escolasOriginais = escolasBd.map(e => ({...e, serie: e.serie ? [...e.serie] : []}));
         DADOS.periodos = periodosBd;
         DADOS.escolas = escolasBd;
+        periodosOriginais = periodosBd.map(p => ({...p}));
+        escolasOriginais = escolasBd.map(e => ({...e, serie: e.serie ? [...e.serie] : []}));
         mesesSelecionados = [];
         iniciarPagina();
         atualizarRodape('supabase', ano);
