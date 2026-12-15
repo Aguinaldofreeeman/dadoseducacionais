@@ -29,7 +29,19 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
 </header>
   <main id="conteudo" tabindex="-1">
     <p class="intro">Índice semanal da plataforma Redação Paulista e nota das produções textuais por unidade escolar, com todas as quinzenas da planilha de origem: <b>I</b> = índice semanal (valor bruto, não é percentual — por isso supera 1,0 em várias quinzenas) e <b>N</b> = nota das redações. A linha <b>MARILIA · Regional</b> reproduz a linha <i>Total</i> da planilha.</p>
-    <section class="cards" id="cards"></section>
+    
+    <section class="meses">
+      <h2>Meses</h2>
+      <p>Clique em um mês para ver só as quinzenas dele. Clique em vários para comparar; clicar de novo tira o mês.</p>
+      <div class="chips-m" id="chips-meses"></div>
+      <div class="mrow-m">
+        <div class="info" id="info-meses"></div>
+        <button class="btn btn--on-brand" id="btn-todos-meses">Todos os meses</button>
+        <button class="btn btn--on-brand" id="btn-limpar-meses">Limpar seleção</button>
+      </div>
+    </section>
+
+<section class="cards" id="cards"></section>
     <section id="dashboardEscola" aria-live="polite"></section>
     <section class="panel"><div class="panel-head"><div><h2>Matriz escola × quinzena</h2><p id="sub"></p></div><div class="filters"><select id="select-escola" aria-label="Filtrar escola"><option value="">Todas as Escolas</option></select><input id="q" type="search" placeholder="Buscar escola ou código"><select id="order" aria-label="Ordenar por"></select><select id="destaque" aria-label="Destaque ou atenção"><option value="todos">Todos</option><option value="top">Top 10 · Destaque</option><option value="bottom">Bottom 10 · Atenção</option></select></div></div><div class="table-wrap"><table><thead id="thead"></thead><tbody id="rows"></tbody></table></div><p class="ordem">Clique no cabeçalho de uma quinzena (ou em <b>I</b>/<b>N</b>) para ordenar por aquela coluna; clique de novo para inverter.</p></section>
     <p class="note" data-atualizacao="redacao">Fonte: Escola Total.</p>
@@ -59,8 +71,14 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     let lancadas = [];
     let semDados = [];
     let kUltimo = 0;
+    let periodosOriginais = [];
+    let escolasOriginais = [];
+    let mesesSelecionados = [];
+
 
     function prepararDados() {
+      periodosOriginais = DADOS.periodos.map(p => ({...p}));
+      escolasOriginais = DADOS.escolas.map(e => ({...e, serie: e.serie ? [...e.serie] : []}));
       periodos = DADOS.periodos;
       total = periodos.map(p => ({ n: p.notaTotal, i: p.indiceTotal }));
       escolas = DADOS.escolas.map(e => {
@@ -77,7 +95,54 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
       semDados = periodos.filter(p => p.notaTotal == null).map(p => p.periodo);
       kUltimo = lancadas.length ? lancadas[lancadas.length - 1] : 0;
     }
-    const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
+    
+    function mesesDisponiveis() {
+      return [...new Set(periodosOriginais.map(p => p.mes))].sort();
+    }
+
+    function aplicarFiltroMes() {
+      const ms = mesesSelecionados;
+      let periodosFiltrados;
+      let antigosIndices;
+      if (!ms.length) {
+        periodosFiltrados = [...periodosOriginais];
+        antigosIndices = periodosOriginais.map((_, k) => k);
+      } else {
+        periodosFiltrados = [];
+        antigosIndices = [];
+        periodosOriginais.forEach((p, k) => {
+          if (ms.includes(p.mes)) { periodosFiltrados.push(p); antigosIndices.push(k); }
+        });
+      }
+      DADOS.periodos = periodosFiltrados;
+      DADOS.escolas = escolasOriginais.map(e => ({
+        escola: e.escola,
+        codigo: e.codigo,
+        serie: antigosIndices.map(ok => e.serie[ok] || { i: null, n: null })
+      }));
+    }
+
+    function renderChipsMeses() {
+      const container = document.getElementById('chips-meses');
+      const info = document.getElementById('info-meses');
+      if (!container) return;
+      const ms = mesesDisponiveis();
+      container.innerHTML = ms.map(m => {
+        const sel = mesesSelecionados.includes(m);
+        const cmp = mesesSelecionados.length > 1 && mesesSelecionados[0] === m;
+        const n = periodosOriginais.filter(p => p.mes === m).length;
+        return '<button class="chip-m ' + (sel ? 'cur' : '') + (cmp ? ' cmp' : '') +
+          '" data-m="' + esc(m) + '" title="' + esc(m) + '">' +
+          esc(m) + '<small>' + n + ' quinzena' + (n > 1 ? 's' : '') + '</small></button>';
+      }).join('');
+      if (info) {
+        info.innerHTML = mesesSelecionados.length
+          ? '<b>' + mesesSelecionados.length + ' mês(es) selecionado(s):</b> ' + mesesSelecionados.join(', ')
+          : 'Mostrando <b>todos</b> os meses.';
+      }
+    }
+
+const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
 
     const cards = document.querySelector('#cards'), rows = document.querySelector('#rows'),
       thead = document.querySelector('#thead'), sub = document.querySelector('#sub'),
@@ -137,6 +202,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         ['Cobertura de notas', preenchidas + '/' + celulas, escolas.length + ' escolas × ' + periodos.length + ' quinzenas']
       ].map(c => '<div class="card"><div class="k">' + esc(c[0]) + '</div><div class="v">' + esc(c[1]) +
         '</div><div class="note" title="' + esc(c[2]) + '">' + esc(c[2]) + '</div></div>').join('');
+      cards.innerHTML += '<div style="grid-column:1/-1;text-align:right;margin-top:8px"><button class="btn btn--on-brand" onclick="exportCSVRedacao()">Exportar CSV</button></div>';
     }
 
     function montarCabecalho() {
@@ -232,7 +298,9 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     }
 
     function iniciarPagina() {
+      aplicarFiltroMes();
       prepararDados();
+      renderChipsMeses();
       selectEscola.innerHTML = '<option value="">Todas as Escolas</option><option disabled>— Escolas —</option>' +
         [...escolas].sort((a, b) => a.escola.localeCompare(b.escola, 'pt-BR'))
           .map(x => '<option value="' + esc(x.escola) + '">' + esc(x.escola) + '</option>').join('');
@@ -246,12 +314,69 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     q.oninput = render;
     selectEscola.onchange = render;
     destaqueSel.onchange = function () { destaque = destaqueSel.value; render(); };
+
+    /* Seletor de meses */
+    document.getElementById('chips-meses').addEventListener('click', function(e) {
+      const chip = e.target.closest('[data-m]');
+      if (!chip) return;
+      const m = chip.dataset.m;
+      if (mesesSelecionados.includes(m)) {
+        mesesSelecionados = mesesSelecionados.filter(x => x !== m);
+      } else {
+        mesesSelecionados.push(m);
+      }
+      aplicarFiltroMes();
+      prepararDados();
+      renderChipsMeses();
+      render();
+      renderOpcoes();
+    });
+    document.getElementById('btn-todos-meses').onclick = function() {
+      mesesSelecionados = [];
+      aplicarFiltroMes();
+      prepararDados();
+      renderChipsMeses();
+      render();
+      renderOpcoes();
+    };
+    document.getElementById('btn-limpar-meses').onclick = function() {
+      mesesSelecionados = [];
+      aplicarFiltroMes();
+      prepararDados();
+      renderChipsMeses();
+      render();
+      renderOpcoes();
+    };
     ordemSel.onchange = function () {
       ordem = { campo: ordemSel.value, dir: ordemSel.value === 'nome' ? 1 : -1 };
       extra = null;
       renderOpcoes();
       render();
     };
+
+    /* Exportar CSV da visão atual */
+    function exportCSVRedacao() {
+      const linhas = ['Escola;Código;Média Nota;Média Índice;Última Nota;Último Índice' +
+        periodos.map((_, k) => ';Q' + (k + 1) + ' I;Q' + (k + 1) + ' N').join('')];
+      escolas.forEach(e => {
+        const row = [esc(e.escola), esc(e.codigo || ''),
+          fmtN(e.medN || 0), fmtI(e.medI || 0),
+          fmtN(e.serie[kUltimo] && e.serie[kUltimo].n != null ? e.serie[kUltimo].n : null),
+          fmtI(e.serie[kUltimo] && e.serie[kUltimo].i != null ? e.serie[kUltimo].i : null)];
+        periodos.forEach((_, k) => {
+          const s = e.serie[k] || {};
+          row.push(fmtI(s.i != null ? s.i : null));
+          row.push(fmtN(s.n != null ? s.n : null));
+        });
+        linhas.push(row.join(';'));
+      });
+      const blob = new Blob(['\ufeff' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'redacao-escolas-' + (mesesSelecionados.length ? mesesSelecionados.join('_') : 'todos') + '.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    }
 
     iniciarPagina();
     atualizarRodape('csv');
@@ -283,8 +408,11 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         if (regional) periodosBd.forEach((p, k) => { p.indiceTotal = regional.serie[k].i; p.notaTotal = regional.serie[k].n; });
         const escolasBd = Object.keys(mapa).filter(n => !/^MARILIA$/i.test(n)).map(n => mapa[n]);
         if (!escolasBd.length) return;
+        periodosOriginais = periodosBd.map(p => ({...p}));
+        escolasOriginais = escolasBd.map(e => ({...e, serie: e.serie ? [...e.serie] : []}));
         DADOS.periodos = periodosBd;
         DADOS.escolas = escolasBd;
+        mesesSelecionados = [];
         iniciarPagina();
         atualizarRodape('supabase', ano);
         if (typeof window.iniciarDashboard === 'function') window.iniciarDashboard();
