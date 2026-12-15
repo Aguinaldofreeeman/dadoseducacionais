@@ -91,19 +91,19 @@ function renderCmp(){
 const per=[...SEL],nomes=per.map(p=>labCurto(p)[0]),mapas=per.map(p=>new Map(filt(BY[p]||[]).map(x=>[x.escola,x])));
 const esc_=[...new Set(mapas.flatMap(m=>[...m.keys()]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
 const thL=t=>'<th style="text-align:left">'+t+'</th>';
-$('thead').innerHTML='<tr>'+thL('Escola')+thL('Código')+per.map(p=>'<th>Presença '+esc(labCurto(p)[0])+'</th>').join('')+'<th>Δ presença</th>'+per.map(p=>'<th>Aulas dadas '+esc(labCurto(p)[0])+'</th>').join('')+'<th>Δ aulas</th></tr>';
+$('thead').innerHTML='<tr>'+thL('Escola')+thL('Código')+per.map(p=>'<th>Presença '+esc(labCurto(p)[0])+'</th>').join('')+'<th>Δ presença</th><th>Média</th>'+per.map(p=>'<th>Aulas dadas '+esc(labCurto(p)[0])+'</th>').join('')+'<th>Δ aulas</th></tr>';
 const celP=v=>v==null?'<td>–</td>':'<td><span class="bd '+fx(v)+'">'+pc(v)+'</span></td>',celA=v=>v==null?'<td>–</td>':'<td>'+pc(v)+'</td>';
-$('#tabela-resultados').innerHTML=esc_.length?esc_.map(e=>{const pr=mapas.map(m=>{const r=m.get(e);return r?r.pres:null}),ad=mapas.map(m=>{const r=m.get(e);return r?r.ad:null});
+const medP=e=>{const rs=mapas.map(m=>m.get(e)).filter(Boolean);if(!rs.length)return null;const sm=rs.reduce((a,x)=>a+x.mat,0),sp=rs.reduce((a,x)=>a+x.pres*x.mat,0);return sm?sp/sm:rs.reduce((a,x)=>a+x.pres,0)/rs.length};
+$('#tabela-resultados').innerHTML=esc_.length?esc_.map(e=>{const pr=mapas.map(m=>{const r=m.get(e);return r?r.pres:null}),ad=mapas.map(m=>{const r=m.get(e);return r?r.ad:null}),me=medP(e);
 const dP=pr[0]!=null&&pr[per.length-1]!=null?pr[per.length-1]-pr[0]:null,dA=ad[0]!=null&&ad[per.length-1]!=null?ad[per.length-1]-ad[0]:null;
 const cod=(mapas.find(m=>m.get(e))||new Map([[e,{}]])).get(e).cod||'';
-return`<tr><td>${esc(e)}</td><td>${esc(cod)}</td>${pr.map(celP).join('')}<td>${dl(dP)}</td>${ad.map(celA).join('')}<td>${dl(dA)}</td></tr>`}).join(''):'<tr><td colspan="'+(per.length*2+4)+'" class="empty">Nenhuma escola no recorte.</td></tr>';
-const aggs=per.map(p=>agg(filt(BY[p]||[])));
-const mP=aggs.map(a=>a.pres),mA=aggs.map(a=>a.ad);
+return`<tr><td>${esc(e)}</td><td>${esc(cod)}</td>${pr.map(celP).join('')}<td>${dl(dP)}</td>${celP(me)}${ad.map(celA).join('')}<td>${dl(dA)}</td></tr>`}).join(''):'<tr><td colspan="'+(per.length*2+5)+'" class="empty">Nenhuma escola no recorte.</td></tr>';
+const aggs=per.map(p=>agg(filt(BY[p]||[]))),mP=aggs.map(a=>a.pres),mA=aggs.map(a=>a.ad),agT=agg(per.flatMap(p=>filt(BY[p]||[])));
 $('#tab-resultados').querySelector('tfoot')?.remove();
 const tf=document.createElement('tfoot');
-tf.innerHTML='<tr><td style="text-align:left">Média ponderada<small style="font-weight:400">'+agg(filt(BY[per[0]]||[])).n+' escolas no filtro</small></td><td></td>'+mP.map(v=>'<td>'+pc(v)+'</td>').join('')+'<td>'+dl(mP[per.length-1]-mP[0])+'</td>'+mA.map(v=>'<td>'+pc(v)+'</td>').join('')+'<td>'+dl(mA[per.length-1]-mA[0])+'</td></tr>';
+tf.innerHTML='<tr><td style="text-align:left">Média ponderada<small style="font-weight:400">'+agT.n+' escolas no filtro</small></td><td></td>'+mP.map(v=>'<td>'+pc(v)+'</td>').join('')+'<td>'+dl(mP[per.length-1]-mP[0])+'</td><td>'+pc(agT.pres)+'</td>'+mA.map(v=>'<td>'+pc(v)+'</td>').join('')+'<td>'+dl(mA[per.length-1]-mA[0])+'</td></tr>';
 $('#tab-resultados').appendChild(tf);
-$('#cmpd').textContent='Períodos: '+nomes.join(', ')+'. As colunas Δ comparam '+nomes[per.length-1]+' com '+nomes[0]+'. A última linha traz a média ponderada por matrículas das escolas no filtro atual.'}
+$('#cmpd').textContent='Períodos: '+nomes.join(', ')+'. As colunas Δ comparam '+nomes[per.length-1]+' com '+nomes[0]+'. A coluna Média traz a média ponderada por matrículas da escola nos períodos selecionados. A última linha traz a média ponderada por matrículas das escolas no filtro atual.'}
 const sorted=l=>[...l].sort((a,b)=>TX.includes(ts.k)?ts.d*String(a[ts.k]).localeCompare(String(b[ts.k]),'pt-BR',{numeric:true}):ts.d*((a[ts.k]??-1e9)-(b[ts.k]??-1e9)));
 let LT=[];
 function table(){renderChips();
@@ -142,13 +142,14 @@ $('#limpar-filtros').onclick=()=>{[selE,q,fai,selPei,sup].forEach(e=>e.value='')
 document.addEventListener('click',e=>{const r=e.target.closest('[data-e]');if(r){selE.value=r.dataset.e;render()}const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:TX.includes(k)?1:-1};table()}});
 function csvText(){const per=[...SEL];
 if(per.length>=2){const nomes=per.map(p=>labCurto(p)[0]),mapas=per.map(p=>new Map(filt(BY[p]||[]).map(x=>[x.escola,x]))),esc_=[...new Set(mapas.flatMap(m=>[...m.keys()]))].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-const head=['Escola','Código'].concat(per.map(p=>'Presença '+labCurto(p)[0]),['Δ presença'],per.map(p=>'Aulas dadas '+labCurto(p)[0]),['Δ aulas']).join(';');
-const lin=esc_.map(e=>{const pr=mapas.map(m=>{const r=m.get(e);return r?r.pres:null}),ad=mapas.map(m=>{const r=m.get(e);return r?r.ad:null});
+const head=['Escola','Código'].concat(per.map(p=>'Presença '+labCurto(p)[0]),['Δ presença','Média'],per.map(p=>'Aulas dadas '+labCurto(p)[0]),['Δ aulas']).join(';');
+const medE=e=>{const rs=mapas.map(m=>m.get(e)).filter(Boolean);if(!rs.length)return null;const sm=rs.reduce((a,x)=>a+x.mat,0),sp=rs.reduce((a,x)=>a+x.pres*x.mat,0);return sm?sp/sm:rs.reduce((a,x)=>a+x.pres,0)/rs.length};
+const lin=esc_.map(e=>{const pr=mapas.map(m=>{const r=m.get(e);return r?r.pres:null}),ad=mapas.map(m=>{const r=m.get(e);return r?r.ad:null}),me=medE(e);
 const dP=pr[0]!=null&&pr[per.length-1]!=null?pr[per.length-1]-pr[0]:null,dA=ad[0]!=null&&ad[per.length-1]!=null?ad[per.length-1]-ad[0]:null;
 const cod=(mapas.find(m=>m.get(e))||new Map([[e,{}]])).get(e).cod||'';
-return[e,cod].concat(pr.map(v=>v==null?'':F(v,1)),[dP==null?'':F(dP,1)],ad.map(v=>v==null?'':F(v,1)),[dA==null?'':F(dA,1)]).join(';')});
-const aggs=per.map(p=>agg(filt(BY[p]||[]))),mP=aggs.map(a=>a.pres),mA=aggs.map(a=>a.ad);
-const med=['Média ponderada (regional)',''].concat(mP.map(v=>F(v,1)),[F(mP[per.length-1]-mP[0],1)],mA.map(v=>F(v,1)),[F(mA[per.length-1]-mA[0],1)]).join(';');
+return[e,cod].concat(pr.map(v=>v==null?'':F(v,1)),[dP==null?'':F(dP,1)],[me==null?'':F(me,1)],ad.map(v=>v==null?'':F(v,1)),[dA==null?'':F(dA,1)]).join(';')});
+const aggs=per.map(p=>agg(filt(BY[p]||[]))),mP=aggs.map(a=>a.pres),mA=aggs.map(a=>a.ad),agT=agg(per.flatMap(p=>filt(BY[p]||[])));
+const med=['Média ponderada (regional)',''].concat(mP.map(v=>F(v,1)),[F(mP[per.length-1]-mP[0],1)],[F(agT.pres,1)],mA.map(v=>F(v,1)),[F(mA[per.length-1]-mA[0],1)]).join(';');
 return[head,...lin,med].join('\n')}
 return[COLS.map(c=>c[1]).join(';'),...sorted(LT).map(x=>[x.escola,x.cod,x.pei?'Sim':'Não',x.mat,F(x.pres,1),x.dp==null?'':F(x.dp,1),x.prev,F(x.ad,1),x.da==null?'':F(x.da,1),x.turmas,x.matrizes,x.sup].join(';'))].join('\n')}
 $('#csv').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvText()],{type:'text/csv'}));a.download='presenca-escolas.csv';a.click()};
