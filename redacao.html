@@ -76,6 +76,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     let mesesSelecionados = [];
     let fonteDados = 'csv';
     let anoDados = null;
+    const NOMES_MESES = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
 
     function prepararDados() {
@@ -96,9 +97,42 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
       kUltimo = lancadas.length ? lancadas[lancadas.length - 1] : 0;
     }
     
+    function chaveMesPeriodo(p) {
+      const periodo = String(p.periodo || '');
+      const dataInicial = periodo.match(/(?:^|\D)\d{1,2}\s*\/\s*(\d{1,2})(?:\D|$)/);
+      const mesOriginal = String(p.mes || '');
+      const anoNoTexto = mesOriginal.match(/\b(20\d{2})\b/) || periodo.match(/\b(20\d{2})\b/);
+      let ano = Number(p.ano) || (anoNoTexto ? Number(anoNoTexto[1]) : 2026);
+      const normalizado = mesOriginal.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+      const mesesNoRotulo = NOMES_MESES.map((nome, i) => {
+        const completo = nome.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const abreviacao = completo.slice(0, 3);
+        return normalizado.includes(completo) || new RegExp('(^|[^A-Z])' + abreviacao + '([^A-Z]|$)').test(normalizado) ? i + 1 : 0;
+      }).filter(Boolean);
+      const dataSerializada = /^(MON|TUE|WED|THU|FRI|SAT|SUN)\s/i.test(mesOriginal);
+      // Um rótulo explícito de mês vence datas digitadas incorretamente;
+      // datas serializadas e rótulos com dois meses usam o início do período.
+      let numeroMes = !dataSerializada && mesesNoRotulo.length === 1
+        ? mesesNoRotulo[0]
+        : (dataInicial ? Number(dataInicial[1]) : 0);
+      if ((!numeroMes || numeroMes < 1 || numeroMes > 12) && mesesNoRotulo.length) numeroMes = mesesNoRotulo[0];
+      if ((!numeroMes || numeroMes < 1 || numeroMes > 12) && dataSerializada) {
+        const data = new Date(mesOriginal);
+        if (!Number.isNaN(data.getTime())) {
+          numeroMes = data.getMonth() + 1;
+          ano = data.getFullYear();
+        }
+      }
+      return numeroMes >= 1 && numeroMes <= 12 ? ano + '-' + String(numeroMes).padStart(2, '0') : null;
+    }
+
+    function rotuloMes(chave) {
+      const [ano, mes] = chave.split('-').map(Number);
+      return NOMES_MESES[mes - 1] + '/' + ano;
+    }
+
     function mesesDisponiveis() {
-      // Preserva a ordem cronológica apresentada pelos dados de origem.
-      return [...new Set(periodosOriginais.map(p => p.mes))];
+      return [...new Set(periodosOriginais.map(chaveMesPeriodo).filter(Boolean))].sort();
     }
 
     function aplicarFiltroMes() {
@@ -112,7 +146,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         periodosFiltrados = [];
         antigosIndices = [];
         periodosOriginais.forEach((p, k) => {
-          if (ms.includes(p.mes)) { periodosFiltrados.push(p); antigosIndices.push(k); }
+          if (ms.includes(chaveMesPeriodo(p))) { periodosFiltrados.push(p); antigosIndices.push(k); }
         });
       }
       DADOS.periodos = periodosFiltrados;
@@ -131,14 +165,14 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
       container.innerHTML = ms.map(m => {
         const sel = mesesSelecionados.includes(m);
         const cmp = mesesSelecionados.length > 1 && mesesSelecionados[0] === m;
-        const n = periodosOriginais.filter(p => p.mes === m).length;
+        const n = periodosOriginais.filter(p => chaveMesPeriodo(p) === m).length;
         return '<button class="chip-m ' + (sel ? 'cur' : '') + (cmp ? ' cmp' : '') +
           '" data-m="' + esc(m) + '" title="' + esc(m) + '">' +
-          esc(m) + '<small>' + n + ' quinzena' + (n > 1 ? 's' : '') + '</small></button>';
+          esc(rotuloMes(m)) + '<small>' + n + ' quinzena' + (n > 1 ? 's' : '') + '</small></button>';
       }).join('');
       if (info) {
         info.innerHTML = mesesSelecionados.length
-          ? '<b>' + mesesSelecionados.length + ' mês(es) selecionado(s):</b> ' + mesesSelecionados.join(', ')
+          ? '<b>' + mesesSelecionados.length + ' mês(es) selecionado(s):</b> ' + mesesSelecionados.map(rotuloMes).join(', ')
           : 'Mostrando <b>todos</b> os meses.';
       }
     }
@@ -435,7 +469,7 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
         qs.forEach((q, k) => { posicao[q] = k; });
         const periodosBd = qs.map(q => {
           const ref = linhas.find(r => Number(r.quinzena) === q) || {};
-          return { quinzena: q, periodo: ref.periodo || ('Quinzena ' + q), mes: ref.mes || '', indiceTotal: null, notaTotal: null };
+          return { quinzena: q, ano: ano, periodo: ref.periodo || ('Quinzena ' + q), mes: ref.mes || '', indiceTotal: null, notaTotal: null };
         });
         const mapa = {};
         linhas.forEach(r => {
