@@ -446,95 +446,99 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         ).join('');
     }
 
-    function renderTabelaAlura(escolas) {
-        const filtradas = filtrarEscolas([...escolas])
-            .sort((a, b) => (b.alunos_com_acessos_no_periodo || 0) - (a.alunos_com_acessos_no_periodo || 0));
-        const linhasVisiveis = linhasAlura().filter(r =>
-            !ehTotal(r.escola) && escolaCorresponde(r.escola));
-        const valorDisponivel = (registro, campo, formato) =>
-            formato === 'percentual' ? taxa(registro[campo]) : num(registro[campo]);
-        const anos = [...new Set(linhasVisiveis.map(r => String(r.ano)))]
-            .filter(ano => INDICADOR_PRINCIPAL[ano])
-            .sort((a, b) => b.localeCompare(a));
-        const colunasBase = [
-            { campo: 'matriculas_ativas', titulo: 'Matrículas', formato: 'inteiro' },
-            { campo: 'alunos_com_acessos_no_periodo', titulo: 'Alunos com acesso', formato: 'inteiro' },
-            { campo: 'indice_de_acessos_no_periodo', titulo: '% Acesso', formato: 'percentual' },
-            { campo: 'projetos_enviados', titulo: 'Projetos', formato: 'inteiro' },
-            { campo: 'cursos_concluidos', titulo: 'Cursos concluídos', formato: 'inteiro' },
-            { campo: 'exercicios_realizados', titulo: 'Exercícios', formato: 'inteiro' }
-        ].filter(coluna => linhasVisiveis.some(r =>
-            valorDisponivel(r, coluna.campo, coluna.formato) !== null));
-        const colunasIndicadores = anos.flatMap(ano => {
-            const indicador = INDICADOR_PRINCIPAL[ano];
-            const colunas = [];
-            if (linhasVisiveis.some(r => String(r.ano) === ano &&
-                valorDisponivel(r, indicador.campo, indicador.tipo) !== null)) {
-                colunas.push({
-                    campo: indicador.campo,
-                    ano,
-                    titulo: indicador.titulo + ' (' + ano + ')',
-                    formato: indicador.tipo,
-                    indicador: true
-                });
+    // ===================== TABELA POR ANO LETIVO (estilo alura.html) =====================
+    // Colunas: Ano, Escola e métricas por ano letivo. Linha Total no final quando houver.
+    const COLUNAS_ALURA = [
+        { campo: 'ano', titulo: 'Ano' },
+        { campo: 'escola', titulo: 'Escola' },
+        { campo: 'matriculas_ativas', titulo: 'Matrículas', formato: 'inteiro' },
+        { campo: 'alunos_com_acessos_no_periodo', titulo: 'Acessos', formato: 'inteiro' },
+        { campo: 'indice_de_acessos_no_periodo', titulo: '% Acessos', formato: 'percentual' },
+        { campo: 'cursos_concluidos', titulo: 'Cursos Concluídos', formato: 'inteiro' },
+        { campo: 'projetos_enviados', titulo: 'Projetos Enviados', formato: 'inteiro' },
+        { campo: 'indice_de_projetos_enviados', titulo: '% Projetos Enviados', formato: 'percentual' },
+        { campo: 'unidades_concluidas', titulo: 'Unidades Concluídas', formato: 'inteiro' },
+        { campo: 'exercicios_realizados', titulo: 'Exercícios Realizados', formato: 'inteiro' },
+        { campo: 'total_de_exercicios_realizados', titulo: 'Total de Exercícios Realizados', formato: 'inteiro' },
+        { campo: 'quantidade_media_de_tentativas_por_exercicio', titulo: 'Qtd. Média de Tentativas por Exercício', formato: 'numero' },
+        { campo: 'total_de_acertos_ate_a_2a_tentativa', titulo: 'Total de Acertos até a 2ª Tentativa', formato: 'inteiro' },
+        { campo: 'indice_de_exercicios_corretos_ate_2a_tentativa', titulo: 'Índice de Exercícios Corretos até 2ª Tentativa', formato: 'numero' },
+        { campo: 'media_das_avaliacoes_mensais', titulo: 'Média das Avaliações Mensais', formato: 'numero', destaqueAno: '2026' },
+        { campo: 'media_das_avaliacoes_mensais_entre_alunos_que_nao_zeraram', titulo: 'Média das Avaliações Mensais entre Alunos que não Zeraram', formato: 'numero' },
+        { campo: 'indice_de_realizacao_das_avaliacoes_mensais', titulo: 'Índice de Realização das Avaliações Mensais', formato: 'percentual' },
+        { campo: 'media_nas_questoes_discursivas', titulo: 'Média nas Questões Discursivas', formato: 'numero' }
+    ];
+
+    function formatarNumeroAlura(valor, inteiro) {
+        if (valor === null || valor === undefined || valor === '') return '-';
+        const numero = Number(valor);
+        if (isNaN(numero)) return '-';
+        const casas = inteiro ? 0 : 2;
+        return numero.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+    }
+
+    function formatarPercentualAlura(valor) {
+        if (valor === null || valor === undefined || valor === '') return '-';
+        const numero = taxa(valor);
+        if (numero === null) return '-';
+        const percentual = numero <= 1 ? numero * 100 : numero;
+        return percentual.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    }
+
+    function ehLinhaTotalAlura(item) {
+        return !!item.escola && item.escola.trim().toLowerCase() === 'total';
+    }
+
+    function colunasVisiveisAlura(escolas) {
+        return COLUNAS_ALURA.filter(col =>
+            col.campo === 'ano' || col.campo === 'escola' ||
+            escolas.some(item => item[col.campo] !== null && item[col.campo] !== undefined && item[col.campo] !== '')
+        );
+    }
+
+    function valorCelulaAlura(col, item) {
+        const v = item[col.campo];
+        if (col.campo === 'escola') return '<strong>' + (v || '-') + '</strong>';
+        if (col.formato === 'percentual') {
+            return '<span class="badge-pct">' + formatarPercentualAlura(v) + '</span>';
+        }
+        if (col.formato === 'numero' || col.formato === 'inteiro') {
+            const fmt = formatarNumeroAlura(v, col.formato === 'inteiro');
+            if (col.destaqueAno && String(item.ano) === col.destaqueAno && fmt !== '-') {
+                return '<strong style="color:#17365d;">' + fmt + '</strong>';
             }
-            if (ano === '2026') {
-                const campo = 'media_das_avaliacoes_mensais_entre_alunos_que_nao_zeraram';
-                if (linhasVisiveis.some(r => String(r.ano) === ano && num(r[campo]) !== null)) {
-                    colunas.push({
-                        campo,
-                        ano,
-                        titulo: 'Média das avaliações mensais entre alunos que não zeraram',
-                        formato: 'nota',
-                        indicador: true
-                    });
-                }
-            }
-            return colunas;
-        });
-        const colunas = [
-            { tipo: 'posicao', titulo: '#', classe: 'num' },
-            { tipo: 'escola', titulo: 'Escola' },
-            ...colunasBase.map(coluna => ({ tipo: 'campo', ...coluna, classe: 'num' })),
-            ...colunasIndicadores.map(coluna => ({ tipo: 'indicador', ...coluna, classe: 'num' }))
-        ];
-        document.getElementById('cabecalho-alura').innerHTML = colunas
-            .map(coluna => '<th' + (coluna.classe ? ' class="' + coluna.classe + '"' : '') + '>' +
-                coluna.titulo + '</th>').join('');
+            return fmt;
+        }
+        return v ?? '-';
+    }
+
+    function renderTabelaAlura(lista) {
         const tbody = document.querySelector('#tabela-alura tbody');
-        const formatarValor = (valor, formato) => {
-            if (formato === 'percentual') return pct(valor, 0);
-            const valorNumerico = num(valor);
-            if (valorNumerico === null) return '-';
-            if (formato === 'inteiro') return Math.round(valorNumerico).toLocaleString('pt-BR');
-            return formatarIndicador(valorNumerico, formato);
-        };
-        const corpo = filtradas.map((registro, indice) => {
-            const linha = tipo => {
-                if (tipo.tipo === 'posicao') {
-                    const classe = indice < 10 ? 'top' : '';
-                    return '<td class="num"><span class="pos ' + classe + '">' + (indice + 1) + '</span></td>';
-                }
-                if (tipo.tipo === 'escola') {
-                    const nome = String(registro.escola || '-')
-                        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-                        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-                    return '<td>' + nome + '</td>';
-                }
-                if (tipo.tipo === 'campo') {
-                    return '<td class="num">' + formatarValor(registro[tipo.campo], tipo.formato) + '</td>';
-                }
-                const dado = linhasVisiveis.find(r =>
-                    String(r.ano) === tipo.ano &&
-                    String(r.escola || '').trim().toLocaleLowerCase('pt-BR') ===
-                        String(registro.escola || '').trim().toLocaleLowerCase('pt-BR'));
-                return '<td class="num">' + formatarValor(dado?.[tipo.campo], tipo.formato) + '</td>';
-            };
-            return '<tr>' + colunas.map(linha).join('') + '</tr>';
+        const thead = document.getElementById('cabecalho-alura');
+
+        const escolasNormais = lista.filter(item => !ehLinhaTotalAlura(item));
+        const linhaTotal = lista.filter(item => ehLinhaTotalAlura(item));
+
+        escolasNormais.sort((a, b) => String(a.escola || '').localeCompare(String(b.escola || ''), 'pt-BR'));
+
+        const listaOrdenada = [...escolasNormais, ...linhaTotal];
+        const colunas = colunasVisiveisAlura(escolasNormais);
+
+        thead.innerHTML = colunas.map(c => '<th>' + c.titulo + '</th>').join('');
+
+        if (listaOrdenada.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="' + colunas.length + '" style="text-align:center; padding:20px; color:#64748b;">Nenhuma escola encontrada.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = listaOrdenada.map(item => {
+            const ehTotal = ehLinhaTotalAlura(item);
+            return `
+                <tr ${ehTotal ? 'style="font-weight: bold; background-color: #f1f5f9; border-top: 2px solid #cbd5e1;"' : ''}>
+                    ${colunas.map(col => '<td>' + valorCelulaAlura(col, item) + '</td>').join('')}
+                </tr>
+            `;
         }).join('');
-        tbody.innerHTML = filtradas.length
-            ? corpo
-            : '<tr><td colspan="' + colunas.length + '" style="text-align:center; padding:20px; color:#64748b;">Nenhuma escola encontrada para o filtro selecionado.</td></tr>';
     }
 
     function graficoAlura(escolas) {
@@ -645,7 +649,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         const escolas = escolasAlura();
         renderDestaqueAlura();
         renderKpisAlura(escolas);
-        renderTabelaAlura(escolas);
+        renderTabelaAlura(dadosAlura.filter(r => escolaCorresponde(r.escola)));
         graficoIndicadorAlura();
         graficoAlura(escolas);
         graficoMediaAvaliacoesNaoZeradas();

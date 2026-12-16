@@ -81,6 +81,8 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
         .msg { margin-top: 15px; padding: 12px; border-radius: 6px; font-size: 14px; display: none; }
         .msg.error { background-color: var(--bad-bg); color: var(--bad); display: block; border: 1px solid var(--bad); }
 
+        .badge-pct { padding: 3px 8px; border-radius: 12px; font-weight: bold; font-size: 11px; background-color: var(--legacy-c-e9010e1b); color: var(--legacy-c-907549fc); }
+
         .rodape { text-align: center; color: var(--text-subtle); font-size: 12px; padding: 10px 0 30px; }
     
 
