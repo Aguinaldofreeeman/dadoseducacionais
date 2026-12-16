@@ -3757,7 +3757,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         'saresp': 'saresp.html / dashboard-saresp.html',
         'redacao': 'redacao.html',
         'leia': 'leia-sp.html',
-        'presenca': 'resultados-presenca.html',
+        'presenca': 'aluno-presente.html',
         'apoio': 'apoio-presencial.html',
         'alura': 'alura.html / dashboard-alura.html',
         'alura-mensal': 'visualizacao-mensal-alura.html',
@@ -4060,7 +4060,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
         const modulos = Object.entries(pesos)
             .map(([m, w]) => ({ modulo: m, cliques: Math.round(totalCliques * w / somaPesos * (0.8 + rnd() * 0.4)) }))
             .sort((a, b) => b.cliques - a.cliques);
-        const paginas = ['index.html', 'resultados-presenca.html', 'alura.html', 'saresp.html', 'leia-sp.html', 'tarefa-sp.html', 'khan.html', 'redacao.html', 'admin.html'];
+        const paginas = ['index.html', 'aluno-presente.html', 'alura.html', 'saresp.html', 'leia-sp.html', 'tarefa-sp.html', 'khan.html', 'redacao.html', 'admin.html'];
         const listaPaginas = paginas.map((p, i) => ({ pagina: p, visitas: Math.round(totalCliques * (1 / paginas.length) * (0.7 + rnd() * 0.6)) })).sort((a, b) => b.visitas - a.visitas);
         const totVisitas = serie.reduce((a, s) => a + s.visitas, 0);
         const totVisitantes = Math.round(totVisitas * 0.6);

@@ -42,7 +42,7 @@ Supabase (projeto: hygvdaixsqogcmcolnyx)
 | `redacao.html` | autenticado | **Redação Paulista**: painel regional (evolução e top 10 da última quinzena), painel individual por escola (KPIs, evolução, insights e mapa de calor) e matriz escola × quinzena completa |
 | `tarefa-sp.html` | autenticado | **Tarefa SP**: participação, conclusão, acertos e IQ por escola, ranking, faixas de IQ e tabela semanal |
 | `leia-sp.html` | público | **Leitura em Marília**: páginas, livros e tempo de leitura por escola, evolução semanal e mapa de calor, com seleção de uma ou mais semanas (clique = uma semana, `Ctrl` + clique = somar) |
-| `resultados-presenca.html` | autenticado | **Aluno Presente**: presença, aulas e evolução por escola e período |
+| `aluno-presente.html` | autenticado | **Aluno Presente**: presença, aulas e evolução por escola e período |
 | `Robotica_Marilia.html` | autenticado | **Robótica**: indicadores de atividades, acertos e notas por escola |
 | `khan.html` | autenticado | **Khan Academy**: uso, atividades, acertos e progresso por escola e período |
 | `admin.html` | ADM | Usuários + **importadores** de planilha/CSV (Alura, Prova Paulista, Matific, SARESP, Redação Paulista, Aluno Presente, Leia SP, Tarefa SP, Robótica e Khan Academy) |

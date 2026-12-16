@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dados educacionais — proposta 4</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Public+Sans:wght@400;500;600&display=swap');
+  :root{
+    color-scheme: light;
+    --bg:#f4f1ea; --paper:#fbfaf6; --surface:#ffffff; --ink:#1d2a2c; --muted:#5d6b6d;
+    --line:#d8d2c6; --line-strong:#c7bfaf; --teal:#0d5c68; --teal-soft:#e3eef0;
+    --amber:#dfa03c; --amber-soft:#f6e7c9; --on-accent:#f7fbfb;
+    --shadow:0 1px 2px rgba(20,30,32,.05), 0 14px 34px -18px rgba(20,30,32,.18);
+    --radius:18px; --display:"Fraunces", Georgia, serif; --body:"Public Sans", system-ui, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      color-scheme: dark;
+      --bg:#121718; --paper:#171d1f; --surface:#1c2325; --ink:#e8eceb; --muted:#a8b4b3;
+      --line:#2d3638; --line-strong:#405052; --teal:#6ec2cc; --teal-soft:#16343a;
+      --amber:#e3aa4d; --amber-soft:#3a2d16; --on-accent:#102326;
+      --shadow:0 1px 2px rgba(0,0,0,.35), 0 18px 40px -20px rgba(0,0,0,.6);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0; font-family:var(--body); color:var(--ink); background:
+    radial-gradient(1200px 400px at 10% -10%, var(--teal-soft), transparent 60%),
+    linear-gradient(var(--bg), var(--bg)); line-height:1.5;}
+  .wrap{max-width:1180px; margin:0 auto; padding:28px 22px 48px;}
+  header{display:grid; grid-template-columns:1.2fr .8fr; gap:24px; align-items:end; padding:10px 4px 28px; border-bottom:1px solid var(--line);}
+  .eyebrow{margin:0 0 10px; color:var(--muted); font-size:.82rem; letter-spacing:.08em; text-transform:uppercase; font-weight:600;}
+  h1{margin:0; font-family:var(--display); font-weight:700; font-size:clamp(2.2rem,5vw,3.8rem); line-height:1.02; letter-spacing:-.02em;}
+  .mark{background:linear-gradient(transparent 62%, color-mix(in srgb, var(--amber) 45%, transparent) 62%); padding:0 .08em;}
+  @media (prefers-reduced-motion:no-preference){.mark{animation:markin .7s .1s ease-out both;} @keyframes markin{from{background-size:100% 0;background-position:0 100%;background-repeat:no-repeat}to{background-size:100% 100%}}}
+  .lede{margin:0; color:var(--muted); font-size:1.02rem; max-width:34ch; justify-self:end;}
+  .grid{display:grid; grid-template-columns:repeat(12,1fr); gap:16px; margin-top:28px;}
+  .card{grid-column:span 6; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:22px 22px 20px; text-decoration:none; color:inherit; box-shadow:var(--shadow); position:relative; overflow:hidden; transition:transform .18s ease, border-color .18s ease;}
+  .card::before{content:""; position:absolute; inset:0 auto 0 0; width:5px; background:var(--teal);}
+  .card:hover{transform:translateY(-3px); border-color:var(--line-strong);}
+  .k{display:inline-flex; align-items:center; gap:8px; font-size:.78rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--teal); background:var(--teal-soft); padding:5px 10px; border-radius:999px;}
+  .card h2{margin:14px 0 8px; font-family:var(--display); font-size:1.55rem; line-height:1.15; letter-spacing:-.01em;}
+  .card p{margin:0 0 16px; color:var(--muted); font-size:.98rem; max-width:46ch;}
+  .go{font-weight:600; color:var(--teal); font-size:.95rem;}
+  .note{margin-top:26px; padding-top:18px; border-top:1px dashed var(--line-strong); color:var(--muted); font-size:.92rem;}
+  @media (max-width:900px){header{grid-template-columns:1fr; align-items:start}.lede{justify-self:start}}
+  @media (max-width:760px){.card{grid-column:span 12}}
+  @media (prefers-reduced-motion:reduce){.card{transition:none}.mark{animation:none}}
+</style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div>
+        <p class="eyebrow">Unidade Regional de Ensino de Marília</p>
+        <h1><span class="mark">Dados educacionais</span></h1>
+      </div>
+      <p class="lede">Acesse os painéis de acompanhamento, plataformas e frequência em um só lugar.</p>
+    </header>
+
+    <section class="grid" aria-label="Painéis disponíveis">
+      <a class="card" href="apoio-presencial.html">
+        <span class="k">Acompanhamento</span>
+        <h2>Apoio presencial</h2>
+        <p>Registro e acompanhamento do apoio presencial às escolas.</p>
+        <span class="go">Abrir painel →</span>
+      </a>
+      <a class="card" href="dashboard2.html">
+        <span class="k">Plataforma</span>
+        <h2>Resultados Matific</h2>
+        <p>Dashboard de uso e resultados da plataforma Matific por escola.</p>
+        <span class="go">Abrir painel →</span>
+      </a>
+      <a class="card" href="aluno-presente.html">
+        <span class="k">Frequência</span>
+        <h2>Resultados de presença e aulas</h2>
+        <p>Presença e aulas dadas por unidade escolar e período.</p>
+        <span class="go">Abrir painel →</span>
+      </a>
+      <a class="card" href="khan.html">
+        <span class="k">Plataforma</span>
+        <h2>Khan Academy</h2>
+        <p>Uso, atividades e progresso na Khan Academy por escola e período.</p>
+        <span class="go">Abrir painel →</span>
+      </a>
+    </section>
+
+    <p class="note">Proposta 4 — “Caderno de capa”. Visualização local, sem necessidade de login.</p>
+  </main>
+</body>
+</html>

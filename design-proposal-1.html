@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Início — Dados Educacionais</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Public+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500&display=swap');
+
+:root{
+  color-scheme: light;
+  --bg:#fafafa;
+  --surface:#ffffff;
+  --surface-2:#f5f5f4;
+  --text:#18181b;
+  --muted:#6b6b6f;
+  --border:#d1d1d6;
+  --border-strong:#a1a1aa;
+  --heading:#18181b;
+  --teal:#0d5c68;
+  --teal-soft:#dceef0;
+  --amber:#b85046;
+  --amber-soft:#f7ecea;
+  --red:#c44569;
+  --red-soft:#f0e2e5;
+  --marker:#dfa03c;
+  --marker-soft:rgba(223,160,60,.30);
+  --on-accent:#18181b;
+  --shadow:0 1px 2px rgba(0,0,0,.04),0 10px 30px -12px rgba(0,0,0,.16);
+  --shadow-lg:0 20px 50px -20px rgba(0,0,0,.28);
+  --radius:16px;
+  --display:"Fraunces","Georgia",serif;
+  --body:"Public Sans",system-ui,sans-serif;
+}
+
+*{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+
+html{scroll-behavior:smooth}
+
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:400 16px/1.55 var(--body);
+}
+
+header{
+  background:var(--bg);
+  border-bottom:1px solid var(--border);
+}
+
+.header{
+  max-width:1320px;
+  margin:0 auto;
+  padding:32px 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:24px;
+  flex-wrap:wrap;
+}
+
+.eyebrow{
+  font-family:var(--body);
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  text-transform:none;
+}
+
+.title{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+
+.title h1{
+  font-family:var(--display);
+  font-size:clamp(2.5rem,5vw,3.5rem);
+  font-weight:700;
+  line-height:1.1;
+  letter-spacing:-.02em;
+  color:var(--heading);
+  margin:0;
+}
+
+.title .mark{
+  padding:0 .05em;
+  background-image:linear-gradient(var(--marker-soft),var(--marker-soft));
+  background-repeat:no-repeat;
+  background-size:0 .35em;
+  background-position:0 90%;
+  transition:background-size .6s .1s cubic-bezier(.2,.7,.2,1);
+}
+
+.title .mark.loaded{background-size:100% .35em;}
+
+@media(prefers-reduced-motion:no-preference){
+  .title .mark{animation:marker-in .6s .1s cubic-bezier(.2,.7,.2,1) both;}
+  @keyframes marker-in{
+    from{background-size:0 .35em;}
+    to{background-size:100% .35em;}
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .title .mark{background-size:100% .35em;}
+}
+
+@media(prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;
+    --bg:#0a0a0b;
+    --surface:#111112;
+    --surface-2:#181819;
+    --text:#e8e8eb;
+    --muted:#a1a1a9;
+    --border:#2a2a2e;
+    --heading:#f0f0f2;
+  }
+}
+
+.main{
+  max-width:1320px;
+  margin:0 auto;
+  padding:48px 24px;
+}
+
+.section{
+  margin-bottom:64px;
+}
+
+.section h2{
+  font-family:var(--display);
+  font-size:clamp(2rem,4vw,2.5rem);
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:-.01em;
+  color:var(--heading);
+  margin:0 0 24px;
+}
+
+.grid{
+  display:grid;
+  gap:24px;
+}
+
+@media(min-width:800px){.grid{grid-template-columns:repeat(3,1fr);}}
+@media(min-width:1200px){.grid{grid-template-columns:repeat(4,1fr);}}
+
+.card{
+  background:var(--surface);
+  border-radius:var(--radius);
+  padding:32px 28px;
+  border:1px solid var(--border);
+  transition:border-color .2s ease,transform .15s ease,box-shadow .15s ease;
+}
+
+.card:hover{border-color:var(--teal);transform:translateY(-4px);box-shadow:var(--shadow-lg)}
+
+.card .k{
+  font-size:12px;
+  font-weight:600;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  color:var(--muted);
+  margin-bottom:8px;
+  display:block;
+}
+
+.card h3{
+  font-family:var(--display);
+  font-size:1.8rem;
+  font-weight:600;
+  line-height:1.3;
+  letter-spacing:-.01em;
+  color:var(--heading);
+  margin:0 0 12px;
+}
+
+.card .desc{
+  font-size:1rem;
+  color:var(--muted);
+  line-height:1.6;
+  margin:0;
+}
+
+.card .go{
+  display:inline-block;
+  margin-top:24px;
+  font-family:var(--body);
+  font-weight:500;
+  color:var(--teal);
+  text-decoration:none;
+  border:1px solid var(--teal);
+  padding:8px 16px;
+  border-radius:99px;
+  font-size:14px;
+  transition:background .2s,color .2s;
+}
+
+.card .go:hover{background:var(--teal);color:var(--on-accent)}
+
+@media(max-width:550px){
+  .Header{padding:24px 16px;}
+  .Main{padding:32px 16px;}
+  .Section h2{font-size:1.8rem;}
+}
+
+.foot{
+  max-width:1320px;
+  margin:0 auto;
+  padding:32px 24px;
+  text-align:center;
+  color:var(--muted);
+  font-size:13px;
+  border-top:1px solid var(--border);
+}
+
+</style>
+</head>
+<body>
+
+<header>
+  <div class="Header">
+    <p class="Eyebrow">Unidade Regional de Ensino de Marília</p>
+    <div class="Title">
+      <h1>Dados Educacionais</h1>
+      <span class="Mark" id="titleMark">.</span>
+    </div>
+  </div>
+</header>
+
+<main class="Main">
+  <section class="Section">
+    <h2>Painéis Disponíveis</h2>
+    <div class="Grid">
+      <article class="Card">
+        <h3>Apoio Presencial</h3>
+        <p class="Desc">Registro e acompanhamento do apoio presencial às escolas.</p>
+        <a class="Go" href="apoio-presencial.html">Abrir página →</a>
+      </article>
+
+      <article class="Card">
+        <h3>Resultados Matific</h3>
+        <p class="Desc">Dashboard de uso e resultados da plataforma Matific por escola.</p>
+        <a class="Go" href="dashboard2.html">Abrir página →</a>
+      </article>
+
+      <article class="Card">
+        <h3>Resultados de Presença</h3>
+        <p class="Desc">Presença e aulas dadas por unidade escolar e período.</p>
+        <a class="Go" href="aluno-presente.html">Abrir página →</a>
+      </article>
+    </div>
+  </section>
+</main>
+
+<p class="Foot">Selecione uma das áreas acima para visualizar os painéis.</p>
+
+<script>
+// Title mark animation on load
+document.addEventListener('DOMContentLoaded', () => {
+  const mark = document.getElementById('titleMark');
+  mark.classList.add('loaded');
+});
+</script>
+
+</body>
+</html>
