@@ -43,8 +43,9 @@ td{padding:8px 10px;border-bottom:1px solid var(--p-b);text-align:right;white-sp
 .s-resultados-presenca-1 { margin:12px 0 0 }
 /* Sele??o manual de per?odos (modelo khan/matific) */
 .prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+/* A grade precisa ocupar a linha inteira: sem isto o flex encolhe .pchips para 1 coluna. */
+.pchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px;flex:1 1 100%;min-width:0}
 .plbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-m)}
-.pchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
 .pchip{min-height:54px;padding:6px 8px;border:1px solid var(--p-b);border-radius:8px;background:var(--p-c);color:var(--p-t);font:600 12.5px/1.2 inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
 .pchip:hover{background:var(--surface-3);border-color:var(--border-strong)}
 .pchip small{font-size:11px;font-weight:500;line-height:1.15;color:var(--p-m);font-variant-numeric:tabular-nums;white-space:nowrap}
