@@ -80,7 +80,7 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
             font-weight: 800;
             font-size: 14px;
             letter-spacing: 0.5px;
-            color: var(--accent-fg);
+            color: var(--text);
             min-width: 1ch;
         }
         .visit-counter.is-loading .visit-counter-value { opacity: 0.55; }
