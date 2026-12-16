@@ -30,14 +30,14 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
   <main id="conteudo" tabindex="-1">
     <p class="intro">Índice semanal da plataforma Redação Paulista e nota das produções textuais por unidade escolar, com todas as quinzenas da planilha de origem: <b>I</b> = índice semanal (valor bruto, não é percentual — por isso supera 1,0 em várias quinzenas) e <b>N</b> = nota das redações. A linha <b>MARILIA · Regional</b> reproduz a linha <i>Total</i> da planilha.</p>
     
-    <section class="meses">
-      <h2>Meses</h2>
-      <p>Clique em um mês para ver só as quinzenas dele. Clique em vários para comparar; clicar de novo tira o mês.</p>
-      <div class="chips-m" id="chips-meses"></div>
+    <section class="meses" aria-label="Meses">
       <div class="mrow-m">
-        <div class="info" id="info-meses"></div>
-        <button class="btn btn--on-brand" id="btn-todos-meses">Todos os meses</button>
-        <button class="btn btn--on-brand" id="btn-limpar-meses">Limpar seleção</button>
+        <span class="lab" id="lab-meses">Meses</span>
+        <div class="chips-m" id="chips-meses" role="group" aria-labelledby="lab-meses"></div>
+        <button class="link" id="btn-todos-meses" type="button">Todos os meses</button>
+      </div>
+      <div class="mrow-m">
+        <p class="info" id="info-meses" aria-live="polite"></p>
       </div>
     </section>
 
@@ -160,16 +160,27 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     function renderChipsMeses() {
       const container = document.getElementById('chips-meses');
       const info = document.getElementById('info-meses');
+      const botaoTodos = document.getElementById('btn-todos-meses');
       if (!container) return;
+      /* a lista é recriada a cada render: preserva o foco do teclado no chip */
+      const focado = document.activeElement && document.activeElement.closest ? document.activeElement.closest('#chips-meses .chip-m') : null;
+      const focoM = focado ? focado.dataset.m : null;
       const ms = mesesDisponiveis();
       container.innerHTML = ms.map(m => {
         const sel = mesesSelecionados.includes(m);
         const cmp = mesesSelecionados.length > 1 && mesesSelecionados[0] === m;
         const n = periodosOriginais.filter(p => chaveMesPeriodo(p) === m).length;
-        return '<button class="chip-m ' + (sel ? 'cur' : '') + (cmp ? ' cmp' : '') +
-          '" data-m="' + esc(m) + '" title="' + esc(m) + '">' +
-          esc(rotuloMes(m)) + '<small>' + n + ' quinzena' + (n > 1 ? 's' : '') + '</small></button>';
+        const nome = rotuloMes(m);
+        const curto = nome.charAt(0) + nome.slice(1, 3).toLowerCase();
+        const dica = nome + ' · ' + n + ' quinzena' + (n > 1 ? 's' : '') + '. Clique para ' + (sel ? 'remover' : 'filtrar') + ' este mês.';
+        return '<button type="button" class="chip-m' + (sel ? ' cur' : '') + (cmp ? ' cmp' : '') +
+          '" data-m="' + esc(m) + '" aria-pressed="' + sel + '" title="' + esc(dica) + '">' + esc(curto) + '</button>';
       }).join('');
+      if (focoM) {
+        const alvo = container.querySelector('.chip-m[data-m="' + focoM + '"]');
+        if (alvo) alvo.focus({ preventScroll: true });
+      }
+      if (botaoTodos) botaoTodos.style.display = mesesSelecionados.length ? '' : 'none';
       if (info) {
         info.innerHTML = mesesSelecionados.length
           ? '<b>' + mesesSelecionados.length + ' mês(es) selecionado(s):</b> ' + mesesSelecionados.map(rotuloMes).join(', ')
@@ -404,10 +415,6 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
       atualizarVisaoMeses();
     });
     document.getElementById('btn-todos-meses').onclick = function() {
-      mesesSelecionados = [];
-      atualizarVisaoMeses();
-    };
-    document.getElementById('btn-limpar-meses').onclick = function() {
       mesesSelecionados = [];
       atualizarVisaoMeses();
     };

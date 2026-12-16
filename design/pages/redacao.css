@@ -8,28 +8,32 @@ body{font-family:Arial,sans-serif;background:var(--surface-2);margin:0;color:var
     /* Dashboard dinamico */
     #dashboardEscola{margin:0 0 22px}.db-hero{background:var(--accent);color:var(--surface);border-radius:12px;padding:22px;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;}.db-hero h2{margin:0;font-size:21px}.db-hero p{margin:5px 0 0;font-size:13px;opacity:.85}.db-badge{background:var(--legacy-c-0739ef78);border:1px solid var(--legacy-c-0739f6db);padding:8px 14px;border-radius:999px;font-weight:bold}.db-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:13px;margin:15px 0}.db-kpi{background:var(--surface);border-radius:10px;padding:16px;border-left:4px solid var(--c,var(--legacy-c-9667224a));}.db-kpi small{display:block;color:var(--text-muted);text-transform:uppercase;font-weight:bold;font-size:11px}.db-kpi strong{display:block;color:var(--accent);font-size:27px;margin:6px 0}.db-kpi span{font-size:12px;color:var(--text-muted)}.db-grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}.db-panel{background:var(--surface);border-radius:10px;padding:18px;}.db-panel h3{margin:0;color:var(--accent);font-size:17px}.db-panel p{margin:4px 0 12px;color:var(--text-muted);font-size:12px}.db-chart{height:270px}.db-insights{list-style:none;padding:0;margin:5px 0}.db-insights li{padding:9px 0;border-bottom:1px dashed var(--border);font-size:13px}.db-heat{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px}.db-heat div{border-radius:6px;padding:7px 3px;color:var(--surface);text-align:center;font-size:10px;font-weight:bold}.db-help{text-align:center;padding:24px;background:var(--surface);border-radius:10px;color:var(--text-muted)}@media(max-width:850px){.db-grid{grid-template-columns:1fr}}
 
-/* Seletor de meses - Redacao */
-.meses{padding:14px 16px;margin-bottom:14px}
-.meses h2{font-size:15px;color:var(--accent);margin:0 0 2px}
-.meses>p{font-size:12px;color:var(--text-muted);margin:0 0 10px}
-.chips-m{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:8px}
-.chip-m{position:relative;min-width:0;padding:10px 8px 8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:600 13px inherit;line-height:1.35;overflow-wrap:anywhere;cursor:pointer;text-align:center}
-.chip-m small{display:block;font-weight:400;font-size:10px;color:var(--text-muted);margin-top:1px}
-.chip-m:hover:not(:disabled){border-color:var(--accent)}
-.chip-m:disabled{opacity:.38;cursor:not-allowed;background:transparent}
-.chip-m.cur{background:var(--accent);border-color:var(--accent);color:var(--surface)}
-.chip-m.cur small{color:rgba(255,255,255,0.85)}
-.chip-m.cmp{background:var(--legacy-c-f59e0b22);border-color:var(--legacy-c-b7791f);color:var(--text)}
-.mrow-m{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.mrow-m .info{font-size:13px;flex:1;min-width:220px}
-.mrow-m .info b{color:var(--accent)}
-@media(max-width:600px){.chips-m{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Seletor de meses - Redacao: barra compacta no modelo do matific-mensal / visualizacao-mensal-alura */
+.meses{display:grid;gap:8px;padding:10px 0 12px;margin-bottom:16px;border-bottom:1px solid var(--border)}
+.meses .mrow-m{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0}
+.meses .lab{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--text-muted);font-weight:600;min-width:64px}
+.meses .chips-m{display:flex;flex-wrap:wrap;gap:6px}
+.meses .chip-m{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:6px 12px;border:1px solid var(--border);border-radius:6px;background:var(--surface);color:var(--text);font-family:inherit;font-size:.88rem;font-weight:600;cursor:pointer}
+.meses .chip-m:hover:not(:disabled){border-color:var(--accent)}
+.meses .chip-m:focus-visible,.meses .link:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.meses .chip-m.cur{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.meses .chip-m.cmp{background:color-mix(in srgb,var(--accent) 16%,var(--surface));border-color:var(--accent);color:var(--text)}
+.meses .link{background:none;border:0;border-radius:6px;color:var(--text-muted);font:inherit;font-size:.85rem;text-decoration:underline;cursor:pointer;padding:6px}
+.meses .link:hover{color:var(--text)}
+.meses .info{font-size:13px;color:var(--text-muted);margin:0;min-width:220px}
+.meses .info b{color:var(--accent)}
+@media(max-width:560px){.meses .lab{min-width:100%}.meses .chips-m{flex:1 1 100%;display:grid;grid-template-columns:repeat(6,1fr)}.meses .chip-m{padding:6px 0}}
 
 /* Colunas de médias na matriz escola × quinzena */
 th.media,td.media{background:color-mix(in srgb,var(--accent) 8%,transparent);border-left:2px solid var(--accent)}
-thead th.media{background:color-mix(in srgb,var(--accent) 18%,var(--surface));position:sticky;right:0;z-index:5;cursor:pointer;white-space:nowrap}
+thead th.media{background:color-mix(in srgb,var(--accent) 18%,var(--surface));color:var(--text);position:sticky;z-index:5;cursor:pointer;white-space:nowrap}
 thead tr.grupo th.media{top:0;z-index:7}
 thead tr.campos th.media{top:34px;z-index:6}
-td.media{position:sticky;right:0;z-index:3;font-weight:600}
+td.media{position:sticky;z-index:3;font-weight:600}
 tbody tr.regional td.media{z-index:8}
 tbody tr:hover td.media{background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+/* As duas colunas fixas à direita precisam de deslocamentos distintos,
+   senão a de N cobre a de I ao rolar a tabela. */
+th.media,td.media{box-sizing:border-box;width:62px;min-width:62px}
+thead th.media[data-campo="medI"],td.media.i{right:62px}
+thead th.media[data-campo="medN"],td.media.n{right:0}
