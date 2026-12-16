@@ -123,7 +123,136 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
             </div>
         </div>
 
+        <div class="card">
+            <div class="modal-header">
+                <h3>Importar Planilha - Aluno Presente</h3>
+            </div>
+            <div class="form-group">
+                <label for="presenca-file">Arquivo de presença (.csv, .xlsx ou .xls)</label>
+                <input type="file" id="presenca-file" accept=".csv,.xlsx,.xls">
+                <span class="help-text">Aceita CSV e Excel com as colunas periodo, escola (com código no formato "NOME - CÓDIGO"), matriculas_ativas, presenca, aulas_previstas e aulas_dadas; também lê o período do filtro IntervaloSemanaAtual e aceita os demais campos opcionais. Novos períodos são adicionados; reenvios atualizam a mesma escola no período sem apagar os outros períodos.</span>
+            </div>
+            <div id="presenca-preview" class="msg s-admin-22"></div>
+            <div class="actions">
+                <button type="button" id="presenca-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="presenca-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+            </div>
+        </div>
 
+        <!-- Card de Importação de Dados - Apoio Presencial -->
+        <div class="card">
+            <div class="modal-header">
+                <h3>Importar Planilha - Apoio Presencial</h3>
+            </div>
+            <div class="form-group">
+                <label for="apoio-ano">Ano Letivo Referente à Planilha</label>
+                <select id="apoio-ano">
+                    <option value="">Selecione o ano...</option>
+                    <option value="2027">2027</option>
+                    <option value="2026">2026</option>
+                </select>
+                <span class="help-text">Selecione o ano correspondente (2026 ou 2027) para que o sistema não misture os históricos.</span>
+            </div>
+            <div class="form-group">
+                <label for="apoio-file">Planilha de apoios realizados (.xlsx, .xls ou .csv)</label>
+                <input type="file" id="apoio-file" accept=".xlsx,.xls,.csv">
+                <span class="help-text">Aceita as colunas escolas (com código no formato "NOME - CÓDIGO"), apoios realizados, apoios não finalizados, professores apoiados, total de professores, total de avaliadores, total da equipe gestora e índice de apoios realizados. A semana é lida da coluna período, do filtro IntervaloSemanaAtual/Intervalo_Ultima_Semana ou do nome do arquivo — que também é usado como título da semana no painel (ex.: "Apoios 22-02 a 28-02.xlsx"). Reenvios atualizam a mesma escola no ano e semana, sem apagar os outros períodos.</span>
+            </div>
+            <div id="apoio-preview" class="msg s-admin-23"></div>
+            <div class="actions">
+                <button type="button" id="apoio-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="apoio-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+            </div>
+        </div>
+
+        <!-- Card de Importação de Dados - Prova Paulista -->
+        <div class="card">
+            <div class="modal-header">
+                <h3>Importar Planilha - Prova Paulista</h3>
+            </div>
+            <div class="form-group">
+                <label for="pp-ano">Ano Letivo Referente à Planilha</label>
+                <select id="pp-ano">
+                    <option value="">Selecione o ano...</option>
+                    <option value="2027">2027</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                </select>
+                <span class="help-text">A edição da prova é identificada pelo nome do arquivo (ex.: Prova_Paulista_1º_bim_2026.xlsx). Reimportar o mesmo arquivo substitui os dados anteriores da edição.</span>
+            </div>
+            <div class="form-group">
+                <label for="pp-file">Arquivo Excel da Prova Paulista (.xlsx)</label>
+                <input type="file" id="pp-file" accept=".xlsx, .xls">
+            </div>
+
+            <div id="pp-preview" class="msg s-admin-17">
+                <!-- Área de pré-visualização aparecerá aqui -->
+            </div>
+
+            <div class="actions">
+                <button type="button" id="pp-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="pp-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+            </div>
+        </div>
+
+        <!-- Card de Importação de Dados - SARESP -->
+        <div class="card">
+            <div class="modal-header">
+                <h3>Importar Planilha - SARESP (Metas Ouro e Diamante)</h3>
+            </div>
+            <div class="form-group">
+                <label for="saresp-ano">Ano Letivo Referente à Planilha</label>
+                <select id="saresp-ano">
+                    <option value="">Selecione o ano...</option>
+                    <option value="2027">2027</option>
+                    <option value="2026">2026</option>
+                    <option value="2025">2025</option>
+                    <option value="2024">2024</option>
+                </select>
+                <span class="help-text">Reimportar o mesmo ano substitui os resultados anteriores da SARESP. A conquista é lida pela cor da célula da legenda da planilha (Ouro=verde, Diamante=azul, N/A=vermelho, Sistema·EJA=cinza).</span>
+            </div>
+            <div class="form-group">
+                <label for="saresp-file">Arquivo Excel da SARESP (.xlsx)</label>
+                <input type="file" id="saresp-file" accept=".xlsx, .xls">
+            </div>
+            <div id="saresp-preview" class="msg s-admin-20"></div>
+            <div class="actions">
+                <button type="button" id="saresp-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="saresp-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+            </div>
+        </div>
+
+        <!-- Card de Importação de Dados - Tarefa SP -->
+        <div class="card">
+            <div class="modal-header">
+                <h3>Importar Planilha - Tarefa SP</h3>
+            </div>
+            <div class="form-group">
+                <label for="tarefa-ano">Ano Letivo Referente à Planilha</label>
+                <select id="tarefa-ano">
+                    <option value="">Selecione o ano...</option>
+                    <option value="2027">2027</option>
+                    <option value="2026">2026</option>
+                </select>
+                <span class="help-text">Selecione o ano correspondente (2026 ou 2027) para que o sistema não misture os históricos.</span>
+            </div>
+            <div class="form-group">
+                <label for="tarefa-semana">Semana da Planilha (opcional)</label>
+                <input type="number" id="tarefa-semana" min="1" max="53" step="1" placeholder="Detectada automaticamente">
+                <span class="help-text">A semana é detectada pelo filtro IntervaloUltimaSemana ou pelo nome do arquivo (ex.: "01 - 01.02 a 07.02.xlsx"). Preencha aqui somente se a detecção automática não estiver correta: o número digitado tem prioridade e vale para o período gravado.</span>
+            </div>
+            <div class="form-group">
+                <label for="tarefa-file">Planilha do Tarefa SP (.xlsx, .xls ou .csv)</label>
+                <input type="file" id="tarefa-file" accept=".xlsx,.xls,.csv">
+                <span class="help-text">Aceita a exportação com as colunas Escola (com código no formato "NOME - CÓDIGO"), Matrículas Ativas, Alunos com Tarefas Realizadas, % Alunos com Tarefas Realizadas, Tarefas Propostas, Tarefas Realizadas no Prazo, Tarefas Realizadas fora do Prazo, Tarefas Incompletas realizadas, Tarefas não Realizadas, % Tarefas Realizadas, % Acertos e Índice de Qualidade (IQ). A semana e o período são lidos do filtro IntervaloUltimaSemana ou do nome do arquivo (ex.: "01 - 01.02 a 07.02.xlsx"). Reenvios atualizam a mesma escola no ano e semana, sem apagar as outras semanas.</span>
+            </div>
+            <div id="tarefa-preview" class="msg s-admin-25"></div>
+            <div class="actions">
+                <button type="button" id="tarefa-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="tarefa-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+            </div>
+        </div>
 
         <!-- Card de Importação de Dados -->
         <div class="card">
@@ -201,36 +330,75 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
             </div>
         </div>
 
-        <!-- Card de Importação de Dados - Prova Paulista -->
+        <!-- Card de Importação de Dados - Khan Academy -->
         <div class="card">
             <div class="modal-header">
-                <h3>Importar Planilha - Prova Paulista</h3>
+                <h3>Importar Planilha Mensal - Khan Academy</h3>
             </div>
             <div class="form-group">
-                <label for="pp-ano">Ano Letivo Referente à Planilha</label>
-                <select id="pp-ano">
+                <label for="khan-ano">Ano Letivo Referente à Planilha</label>
+                <select id="khan-ano">
                     <option value="">Selecione o ano...</option>
                     <option value="2027">2027</option>
                     <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
                 </select>
-                <span class="help-text">A edição da prova é identificada pelo nome do arquivo (ex.: Prova_Paulista_1º_bim_2026.xlsx). Reimportar o mesmo arquivo substitui os dados anteriores da edição.</span>
             </div>
             <div class="form-group">
-                <label for="pp-file">Arquivo Excel da Prova Paulista (.xlsx)</label>
-                <input type="file" id="pp-file" accept=".xlsx, .xls">
+                <label for="khan-mes">Mês de Referência</label>
+                <select id="khan-mes">
+                    <option value="">Selecione o mês...</option>
+                    <option value="1">Janeiro</option>
+                    <option value="2">Fevereiro</option>
+                    <option value="3">Março</option>
+                    <option value="4">Abril</option>
+                    <option value="5">Maio</option>
+                    <option value="6">Junho</option>
+                    <option value="7">Julho</option>
+                    <option value="8">Agosto</option>
+                    <option value="9">Setembro</option>
+                    <option value="10">Outubro</option>
+                    <option value="11">Novembro</option>
+                    <option value="12">Dezembro</option>
+                </select>
+                <span class="help-text">Cada planilha corresponde a um mês. Reimportar o mesmo mês substitui os resultados anteriores daquele mês. Colunas esperadas: Escola (NOME - CÓDIGO), Matrículas Ativas, Alunos Ativos, Alunos com Atividades no Período, (%) Alunos Ativos no Período, Tempo Total de Uso em Minutos, Tempo Total de Uso em Min por Aluno, Quantidade de Atividades Realizadas, Quantidade de Atividades Acertadas, (%) Habilidades com Progresso e Índice de Atividades Realizadas por Aluno.</span>
             </div>
-
-            <div id="pp-preview" class="msg s-admin-17">
-                <!-- Área de pré-visualização aparecerá aqui -->
+            <div class="form-group">
+                <label for="khan-file">Planilha Mensal da Khan Academy (.xlsx)</label>
+                <input type="file" id="khan-file" accept=".xlsx,.xls">
             </div>
-
+            <div id="khan-preview" class="msg s-admin-26"></div>
             <div class="actions">
-                <button type="button" id="pp-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="pp-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+                <button type="button" id="khan-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="khan-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
             </div>
         </div>
+
+        <!-- Card de Importação de Dados - Leia SP -->
+        <div class="card">
+            <div class="modal-header">
+                <h3>Importar Planilha - Leia SP</h3>
+            </div>
+            <div class="form-group">
+                <label for="leia-ano">Ano Letivo Referente à Planilha</label>
+                <select id="leia-ano">
+                    <option value="">Selecione o ano...</option>
+                    <option value="2027">2027</option>
+                    <option value="2026">2026</option>
+                </select>
+                <span class="help-text">Selecione o ano correspondente (2026 ou 2027) para que o sistema não misture os históricos.</span>
+            </div>
+            <div class="form-group">
+                <label for="leia-file">Planilha de Leia SP (.xlsx, .xls ou .csv)</label>
+                <input type="file" id="leia-file" accept=".xlsx,.xls,.csv">
+                <span class="help-text">Aceita as colunas Escola (com código no formato "NOME - CÓDIGO" ou codigo_escola), Total Matrículas, Alunos Ativos no Período, % Alunos Ativos no Período, (%) de Acertos das Questões, Índice de Questões Corretas por Aluno, Total de Páginas Lidas, Total de Livros Concluídos, Tempo de Leitura em Minutos e Tempo Semanal de Leitura em Minutos por Aluno. A semana é lida do nome do arquivo (ex.: "01 - 01.02 a 07.02.xlsx") ou do filtro IntervaloUltimaSemana. Reenvios atualizam a mesma escola no ano e semana, sem apagar os outros períodos.</span>
+            </div>
+            <div id="leia-preview" class="msg s-admin-24"></div>
+            <div class="actions">
+                <button type="button" id="leia-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                <button type="button" id="leia-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
+            </div>
+        </div>
+
         <!-- Card de Importação de Dados - Matific -->
         <div class="card">
             <div class="modal-header">
@@ -257,6 +425,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
                 <button type="button" id="matific-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
             </div>
         </div>
+
         <!-- Card de Importação de Dados - Matific Mensal -->
         <div class="card">
             <div class="modal-header">
@@ -306,32 +475,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
                 <button type="button" id="matific-mensal-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
             </div>
         </div>
-        <!-- Card de Importação de Dados - SARESP -->
-        <div class="card">
-            <div class="modal-header">
-                <h3>Importar Planilha - SARESP (Metas Ouro e Diamante)</h3>
-            </div>
-            <div class="form-group">
-                <label for="saresp-ano">Ano Letivo Referente à Planilha</label>
-                <select id="saresp-ano">
-                    <option value="">Selecione o ano...</option>
-                    <option value="2027">2027</option>
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                </select>
-                <span class="help-text">Reimportar o mesmo ano substitui os resultados anteriores da SARESP. A conquista é lida pela cor da célula da legenda da planilha (Ouro=verde, Diamante=azul, N/A=vermelho, Sistema·EJA=cinza).</span>
-            </div>
-            <div class="form-group">
-                <label for="saresp-file">Arquivo Excel da SARESP (.xlsx)</label>
-                <input type="file" id="saresp-file" accept=".xlsx, .xls">
-            </div>
-            <div id="saresp-preview" class="msg s-admin-20"></div>
-            <div class="actions">
-                <button type="button" id="saresp-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="saresp-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
-            </div>
-        </div>
+
         <!-- Card de Importação de Dados - Redação Paulista -->
         <div class="card">
             <div class="modal-header">
@@ -358,143 +502,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
                 <button type="button" id="redacao-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
             </div>
         </div>
-        <div class="card">
-            <div class="modal-header">
-                <h3>Importar Planilha - Aluno Presente</h3>
-            </div>
-            <div class="form-group">
-                <label for="presenca-file">Arquivo de presença (.csv, .xlsx ou .xls)</label>
-                <input type="file" id="presenca-file" accept=".csv,.xlsx,.xls">
-                <span class="help-text">Aceita CSV e Excel com as colunas periodo, escola (com código no formato "NOME - CÓDIGO"), matriculas_ativas, presenca, aulas_previstas e aulas_dadas; também lê o período do filtro IntervaloSemanaAtual e aceita os demais campos opcionais. Novos períodos são adicionados; reenvios atualizam a mesma escola no período sem apagar os outros períodos.</span>
-            </div>
-            <div id="presenca-preview" class="msg s-admin-22"></div>
-            <div class="actions">
-                <button type="button" id="presenca-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="presenca-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
-            </div>
-        </div>
-        <!-- Card de Importação de Dados - Apoio Presencial -->
-        <div class="card">
-            <div class="modal-header">
-                <h3>Importar Planilha - Apoio Presencial</h3>
-            </div>
-            <div class="form-group">
-                <label for="apoio-ano">Ano Letivo Referente à Planilha</label>
-                <select id="apoio-ano">
-                    <option value="">Selecione o ano...</option>
-                    <option value="2027">2027</option>
-                    <option value="2026">2026</option>
-                </select>
-                <span class="help-text">Selecione o ano correspondente (2026 ou 2027) para que o sistema não misture os históricos.</span>
-            </div>
-            <div class="form-group">
-                <label for="apoio-file">Planilha de apoios realizados (.xlsx, .xls ou .csv)</label>
-                <input type="file" id="apoio-file" accept=".xlsx,.xls,.csv">
-                <span class="help-text">Aceita as colunas escolas (com código no formato "NOME - CÓDIGO"), apoios realizados, apoios não finalizados, professores apoiados, total de professores, total de avaliadores, total da equipe gestora e índice de apoios realizados. A semana é lida da coluna período, do filtro IntervaloSemanaAtual/Intervalo_Ultima_Semana ou do nome do arquivo — que também é usado como título da semana no painel (ex.: "Apoios 22-02 a 28-02.xlsx"). Reenvios atualizam a mesma escola no ano e semana, sem apagar os outros períodos.</span>
-            </div>
-            <div id="apoio-preview" class="msg s-admin-23"></div>
-            <div class="actions">
-                <button type="button" id="apoio-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="apoio-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
-            </div>
-        </div>
-        <!-- Card de Importação de Dados - Leia SP -->
-        <div class="card">
-            <div class="modal-header">
-                <h3>Importar Planilha - Leia SP</h3>
-            </div>
-            <div class="form-group">
-                <label for="leia-ano">Ano Letivo Referente à Planilha</label>
-                <select id="leia-ano">
-                    <option value="">Selecione o ano...</option>
-                    <option value="2027">2027</option>
-                    <option value="2026">2026</option>
-                </select>
-                <span class="help-text">Selecione o ano correspondente (2026 ou 2027) para que o sistema não misture os históricos.</span>
-            </div>
-            <div class="form-group">
-                <label for="leia-file">Planilha de Leia SP (.xlsx, .xls ou .csv)</label>
-                <input type="file" id="leia-file" accept=".xlsx,.xls,.csv">
-                <span class="help-text">Aceita as colunas Escola (com código no formato "NOME - CÓDIGO" ou codigo_escola), Total Matrículas, Alunos Ativos no Período, % Alunos Ativos no Período, (%) de Acertos das Questões, Índice de Questões Corretas por Aluno, Total de Páginas Lidas, Total de Livros Concluídos, Tempo de Leitura em Minutos e Tempo Semanal de Leitura em Minutos por Aluno. A semana é lida do nome do arquivo (ex.: "01 - 01.02 a 07.02.xlsx") ou do filtro IntervaloUltimaSemana. Reenvios atualizam a mesma escola no ano e semana, sem apagar os outros períodos.</span>
-            </div>
-            <div id="leia-preview" class="msg s-admin-24"></div>
-            <div class="actions">
-                <button type="button" id="leia-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="leia-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
-            </div>
-        </div>
-        <!-- Card de Importação de Dados - Tarefa SP -->
-        <div class="card">
-            <div class="modal-header">
-                <h3>Importar Planilha - Tarefa SP</h3>
-            </div>
-            <div class="form-group">
-                <label for="tarefa-ano">Ano Letivo Referente à Planilha</label>
-                <select id="tarefa-ano">
-                    <option value="">Selecione o ano...</option>
-                    <option value="2027">2027</option>
-                    <option value="2026">2026</option>
-                </select>
-                <span class="help-text">Selecione o ano correspondente (2026 ou 2027) para que o sistema não misture os históricos.</span>
-            </div>
-            <div class="form-group">
-                <label for="tarefa-semana">Semana da Planilha (opcional)</label>
-                <input type="number" id="tarefa-semana" min="1" max="53" step="1" placeholder="Detectada automaticamente">
-                <span class="help-text">A semana é detectada pelo filtro IntervaloUltimaSemana ou pelo nome do arquivo (ex.: "01 - 01.02 a 07.02.xlsx"). Preencha aqui somente se a detecção automática não estiver correta: o número digitado tem prioridade e vale para o período gravado.</span>
-            </div>
-            <div class="form-group">
-                <label for="tarefa-file">Planilha do Tarefa SP (.xlsx, .xls ou .csv)</label>
-                <input type="file" id="tarefa-file" accept=".xlsx,.xls,.csv">
-                <span class="help-text">Aceita a exportação com as colunas Escola (com código no formato "NOME - CÓDIGO"), Matrículas Ativas, Alunos com Tarefas Realizadas, % Alunos com Tarefas Realizadas, Tarefas Propostas, Tarefas Realizadas no Prazo, Tarefas Realizadas fora do Prazo, Tarefas Incompletas realizadas, Tarefas não Realizadas, % Tarefas Realizadas, % Acertos e Índice de Qualidade (IQ). A semana e o período são lidos do filtro IntervaloUltimaSemana ou do nome do arquivo (ex.: "01 - 01.02 a 07.02.xlsx"). Reenvios atualizam a mesma escola no ano e semana, sem apagar as outras semanas.</span>
-            </div>
-            <div id="tarefa-preview" class="msg s-admin-25"></div>
-            <div class="actions">
-                <button type="button" id="tarefa-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="tarefa-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
-            </div>
-        </div>
-        <!-- Card de Importação de Dados - Khan Academy -->
-        <div class="card">
-            <div class="modal-header">
-                <h3>Importar Planilha Mensal - Khan Academy</h3>
-            </div>
-            <div class="form-group">
-                <label for="khan-ano">Ano Letivo Referente à Planilha</label>
-                <select id="khan-ano">
-                    <option value="">Selecione o ano...</option>
-                    <option value="2027">2027</option>
-                    <option value="2026">2026</option>
-                </select>
-            </div>
-            <div class="form-group">
-                <label for="khan-mes">Mês de Referência</label>
-                <select id="khan-mes">
-                    <option value="">Selecione o mês...</option>
-                    <option value="1">Janeiro</option>
-                    <option value="2">Fevereiro</option>
-                    <option value="3">Março</option>
-                    <option value="4">Abril</option>
-                    <option value="5">Maio</option>
-                    <option value="6">Junho</option>
-                    <option value="7">Julho</option>
-                    <option value="8">Agosto</option>
-                    <option value="9">Setembro</option>
-                    <option value="10">Outubro</option>
-                    <option value="11">Novembro</option>
-                    <option value="12">Dezembro</option>
-                </select>
-                <span class="help-text">Cada planilha corresponde a um mês. Reimportar o mesmo mês substitui os resultados anteriores daquele mês. Colunas esperadas: Escola (NOME - CÓDIGO), Matrículas Ativas, Alunos Ativos, Alunos com Atividades no Período, (%) Alunos Ativos no Período, Tempo Total de Uso em Minutos, Tempo Total de Uso em Min por Aluno, Quantidade de Atividades Realizadas, Quantidade de Atividades Acertadas, (%) Habilidades com Progresso e Índice de Atividades Realizadas por Aluno.</span>
-            </div>
-            <div class="form-group">
-                <label for="khan-file">Planilha Mensal da Khan Academy (.xlsx)</label>
-                <input type="file" id="khan-file" accept=".xlsx,.xls">
-            </div>
-            <div id="khan-preview" class="msg s-admin-26"></div>
-            <div class="actions">
-                <button type="button" id="khan-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
-                <button type="button" id="khan-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
-            </div>
-        </div>
+
         <div class="card">
             <div class="modal-header">
                 <h3>Importar Planilha - Robótica</h3>
@@ -510,6 +518,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
                 <button type="button" id="robotica-confirmar" class="btn-save" disabled>2. Confirmar Importação</button>
             </div>
         </div>
+
         <div class="card">
             <div class="modal-header">
                 <h3>Importar Planilha - Robótica Mensal</h3>
