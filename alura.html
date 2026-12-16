@@ -335,6 +335,20 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     function abrirVisualizacaoMensal() {
         window.location.href = 'visualizacao-mensal-alura.html';
     }
+
+    // Oculta a linha "Filtros aplicados: ..." injetada dinamicamente (se existir)
+    (function ocultarFiltrosAplicados() {
+        function esconder() {
+            document.querySelectorAll('*').forEach(function (el) {
+                if (el.textContent && el.textContent.indexOf('Filtros aplicados:') >= 0) {
+                    el.style.display = 'none';
+                }
+            });
+        }
+        esconder();
+        var observer = new MutationObserver(esconder);
+        observer.observe(document.body, { childList: true, subtree: true });
+    })();
 </script>
 </body>
 </html>
