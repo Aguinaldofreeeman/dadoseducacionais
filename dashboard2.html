@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Dashboard — Matific</title>
+<style>
+:root{--bg:#f1f5f9;--c:#fff;--t:#1e293b;--m:#64748b;--b:#e2e8f0;--p:#17365d;--a:#0d9488;--w:#f59e0b;--sh:0 1px 3px #0f172a1a,0 8px 24px #0f172a0d}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--c:#131c2e;--t:#e2e8f0;--m:#94a3b8;--b:#26334d;--p:#93c5fd;--sh:0 1px 3px #0008}}
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--t);margin:0}
+header{background:linear-gradient(120deg,#17365d,#0f4c75 60%,#0d9488);color:#fff;padding:20px 30px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{margin:0;font-size:22px}header p{font-size:13px;opacity:.85;margin:5px 0 0}.nav{display:flex;gap:8px;flex-wrap:wrap}
+.btn{padding:9px 14px;border-radius:8px;color:#fff;text-decoration:none;font:14px inherit;background:#ffffff26;border:0;cursor:pointer}.btn:hover{background:#ffffff40}
+main{max-width:1320px;margin:auto;padding:22px 30px 40px}
+.avg{background:linear-gradient(120deg,#17365d,#134e6f);color:#fff;border-radius:14px;padding:18px 22px;margin-bottom:18px;box-shadow:var(--sh)}
+.avg h2{margin:0 0 2px;font-size:17px}.avg>p{margin:0 0 14px;font-size:13px;opacity:.75}
+.items{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:20px}.avg .k{font-size:12px;opacity:.8}.avg .v{font-size:27px;font-weight:700;margin:2px 0 7px}
+.avg .bar{background:#ffffff30}.avg .bar i{background:#5eead4}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.card,.panel{background:var(--c);border-radius:12px;box-shadow:var(--sh)}.card{padding:16px 18px;border-left:4px solid var(--a)}
+.card .k{color:var(--m);font-size:13px}.card .v{font-size:28px;color:var(--p);font-weight:700;margin:4px 0}.card .d{font-size:12px;color:var(--m);margin-bottom:6px}
+.dl{display:inline-block;font-size:11px;padding:2px 8px;border-radius:99px;background:var(--b);color:var(--m)}.dl.up{background:#0d948826;color:#0d9488}.dl.dn{background:#f59e0b26;color:#d97706}
+.fp{padding:12px 16px;margin-bottom:18px;position:sticky;top:0;z-index:5}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.filters select,.filters input{padding:9px 11px;border:1px solid var(--b);border-radius:8px;font:14px inherit;background:var(--c);color:var(--t);flex:1;min-width:180px}.filters .btn{background:var(--p);color:#fff}
+#sub{font-size:12px;color:var(--m);margin:8px 2px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.panel{padding:20px}.panel h2{font-size:17px;color:var(--p);margin:0 0 4px}.panel>p{font-size:13px;color:var(--m);margin:0 0 14px}
+.rank{display:grid;gap:4px;align-content:start;max-height:460px;overflow-y:auto}.row{display:grid;grid-template-columns:24px 1fr 66px;gap:10px;align-items:center;font-size:13px;cursor:pointer;padding:4px;border-radius:8px}.row:hover{background:var(--bg)}
+.pos{color:var(--m);font-weight:700;text-align:center}.school{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row b{text-align:right;color:var(--p)}
+.bar{position:relative;height:9px;background:var(--b);border-radius:99px;margin-top:4px}.bar i{display:block;height:100%;background:var(--a);border-radius:99px}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#f43f5e;border-radius:2px}.warn .bar i{background:var(--w)}
+.f{display:grid;grid-template-columns:150px 1fr 84px;gap:10px;align-items:center;font-size:13px;margin-bottom:12px}.bar.big{height:22px;border-radius:6px;margin:0}.bar.big i{border-radius:6px}.f strong{text-align:right}.f small{display:block;color:var(--m);font-weight:400}
+.hist{display:flex;gap:10px;align-items:flex-end;height:150px}.col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:12px;color:var(--m)}
+.col i{width:100%;background:var(--a);border-radius:6px 6px 0 0;min-height:2px;opacity:.55}.col.me i{opacity:1;background:var(--p)}.col b{color:var(--t)}
+svg{width:100%;height:auto;display:block}svg text{fill:var(--m);font-size:11px}svg .g{stroke:var(--b)}svg .ref{stroke:#f43f5e;stroke-dasharray:4 4}svg circle{cursor:pointer}
+.tw{overflow:auto;max-height:440px}table{width:100%;border-collapse:collapse;font-size:13px}
+th{position:sticky;top:0;background:var(--c);cursor:pointer;text-align:right;padding:9px 10px;border-bottom:2px solid var(--b);color:var(--m);font-size:12px;white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--b);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}tbody tr:hover{background:var(--bg)}
+.empty,.foot{font-size:12px;color:var(--m)}.foot{margin-top:18px}.leg{font-size:12px;color:var(--m);margin-top:10px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.f{grid-template-columns:120px 1fr 76px}.fp{position:static}}
+@media(max-width:550px){header{padding:16px}main{padding:14px}.f{grid-template-columns:1fr}.filters select,.filters input{min-width:100%}}
+</style><link rel="stylesheet" href="css/home-button.css"></head><body>
+<header><div><h1>Dashboard — Matific</h1><p>Diretoria de Ensino de Marília, Ensino Fundamental Anos Finais</p></div><div class="nav"><a href="index.html" class="home-button">Início</a><a href="matific.html" class="btn">Resultados Matific</a></div></header>
+<main>
+<section class="avg"><h2>Médias da Unidade Regional de Ensino</h2><p id="avgSub">Referência para comparar cada escola e cada filtro.</p><div class="items" id="avg"></div></section>
+<section class="cards" id="cards"></section>
+<section class="panel fp"><div class="filters"><select id="selectEscola"><option value="">Todas as escolas</option></select><input id="q" type="search" placeholder="Buscar escola ou código"><select id="tier"><option value="">Todas as faixas</option><option value="up">Índice acima da média regional</option><option value="dn">Índice abaixo da média regional</option></select><select id="metric"><option value="indice">Ranking por índice concluídas/aluno</option><option value="percAtivos">Ranking por % de alunos ativos</option><option value="concluidas">Ranking por atividades concluídas</option><option value="iniciadas">Ranking por atividades iniciadas</option></select><select id="vis"><option value="top">Top 10 / Destaque</option><option value="bot">Bottom 10 / Atenção</option><option value="all">All / Todos</option></select><button class="btn" id="reset">Limpar</button></div><div id="sub"></div></section>
+<section class="grid">
+<article class="panel"><h2 id="t1"></h2><p>Toque numa escola para filtrar. A marca vermelha indica a média regional.</p><div id="r1" class="rank"></div></article>
+<article class="panel"><h2>Participação e resultado por escola</h2><p>Cada bolha é uma escola; o tamanho mostra as matrículas. As linhas vermelhas cruzam na média regional.</p><div id="sc"></div><div class="leg">Verde: índice igual ou acima da média. Amarelo: abaixo.</div></article>
+<article class="panel"><h2>Distribuição do índice</h2><p>Quantas escolas há em cada faixa de atividades concluídas por aluno.</p><div id="hs" class="hist"></div><div class="leg" id="hl"></div></article>
+<article class="panel"><h2>Funil de engajamento</h2><p>Da matrícula à conclusão, comparado à média regional.</p><div id="fn"></div></article>
+</section>
+<article class="panel"><h2>Todas as escolas</h2><p>Clique no título de uma coluna para ordenar.</p><div class="tw"><table id="tb"><thead></thead><tbody></tbody></table></div><p style="margin:12px 0 0"><button class="btn" id="csv" style="background:var(--p)">Exportar CSV</button></p></article>
+<p class="foot" id="fonte">Fonte: MATIFIC.xlsx. Filtros da exportação: Diretoria Marília, Ensino Fundamental Anos Finais.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="config.js"></script><script>
+const BAKE=[["EMICO MATSUMOTO GEOGRAFA - 446920",208,206,36510,23046,3.2588],["JOSE AUGUSTO BARTHOLO - 33686",58,58,12576,6399,3.2449],["CASTRO ALVES - 33613",234,233,29161,20055,2.5207],["JOSE BONIFACIO DO COUTO - 33376",160,160,21407,12200,2.2426],["EDSON VIANEI ALVES PROF - 923000",144,144,20417,10802,2.2063],["RAFAEL PAES DE BARROS DOUTOR - 33510",153,153,23129,11148,2.143],["LOURENCO DE ALMEIDA SENNE DR - 33704",278,278,35893,20247,2.1421],["SEBASTIAO MONACO VEREADOR - 44568",475,465,54554,32319,2.0012],["JARDIM SANTA ANTONIETA - 462688",259,256,31949,17238,1.9575],["VITU GIORGI DONA - 33790",188,188,23462,11873,1.8575],["BICUDO MONSENHOR - 33753",453,434,46558,26973,1.7513],["EDUARDO DE SOUZA PORTO CEL - 33522",127,125,13079,6986,1.6179],["DIRCE BELLUZZO DE CAMPOS PROFA - 33558",179,172,18118,8859,1.4556],["HILMAR MACHADO DE OLIVEIRA - 33492",232,228,18960,11439,1.4502],["GABRIEL MONTEIRO DA SILVA - 33674",287,287,29184,13005,1.3328],["NORMA MONICO TRUZZI PROFA - 33443",102,101,9070,4603,1.3273],["ANTONIO DAUN - 33467",81,81,6806,3652,1.3261],["IZIDORO DAUN - 33455",128,126,9746,5666,1.3019],["RUTH MAMEDE DE GODOY PROFA - 33637",66,65,6057,2902,1.2932],["NEUZA MARIA MARANA FEIJAO PROFA - 33777",144,142,15593,6161,1.2584],["ANTONIO REGINATO PROF - 43242",317,314,25494,13086,1.2141],["17 DE SETEMBRO - 33881",235,233,18168,9506,1.1897],["WANDA HELENA TOPPAN NOGUEIRA PROFA - 43679",217,207,15246,8636,1.1705],["REIKO UEMURA TSUNOKAWA PROFA - 907662",293,278,19292,10794,1.0835],["SYLVIA RIBEIRO DE CARVALHO PROFA - 47843",251,246,16410,9158,1.0731],["BALTAZAR DE GODOY MOREIRA PROF - 33856",278,266,17423,9734,1.0298],["NELY CARBONIERI DE ANDRADE PROFA - 33424",279,270,15632,8925,0.9409],["NASIB CURY - 917990",232,229,15709,7420,0.9407],["BENITO MARTINELLI PROF - 903693",385,362,18815,11495,0.8782],["NELSON CABRINI PROF - 33698",219,200,9646,6475,0.8696],["WALDEMAR MONIZ DA ROCHA BARROS DR - 33765",308,298,16825,8784,0.8388],["ANTONIO DE BAPTISTA PROF - 33561",212,193,11859,5623,0.7801],["ALCYR DA ROSA LIMA PROF - 33406",350,340,17883,8966,0.7534],["MAURICIO MILANI - 47703",279,275,14663,7119,0.7505],["LYDIA YVONE GOMES MARQUES PROFA - 33388",212,201,9736,5270,0.7311],["ANTONIO AUGUSTO NETTO - 33832",193,181,9693,4645,0.7079],["JOSE CARLOS MONTEIRO - 26414",234,226,11068,5436,0.6833],["JOAO WALFREDO ROTHERMUND PADRE - 907650",267,254,14303,6105,0.6725],["JARDIM ALCIR RAINERI - 474629",343,335,15950,7772,0.6664],["MARIA CECILIA FERRAZ DE FREITAS PROFA - 47855",329,318,15040,7268,0.6497],["ERMELINDA CLARICE SANCHES PROFA - 33479",223,213,9280,4508,0.5946],["GRACIEMA BAGANHA RIBEIRO - 33534",217,207,9051,4284,0.5806],["MARIA IZABEL SAMPAIO VIDAL - 33819",346,289,13064,5897,0.5013],["CULTURA E LIBERDADE - 33625",629,604,17753,9146,0.4277],["JOSE ALFREDO DE ALMEIDA - 43254",198,178,5911,2781,0.4131],["ORACINA CORREA DE MORAES RODINE PROFA - 43655",450,416,13057,6058,0.3959],["HATSUE TOYOTA - 903673",393,304,10399,5030,0.3764],["AMELIA LOPES ANDERS PROFA - 914198",402,327,4229,2078,0.152]].map(a=>({escola:a[0],matriculas:a[1],ativos:a[2],iniciadas:a[3],concluidas:a[4],indice:a[5],percAtivos:a[2]/a[1]}));
+let DATA={escolas:BAKE},R,ts={k:'indice',d:-1};
+const $=s=>document.querySelector(s),nf=n=>Math.round(n).toLocaleString('pt-BR'),F=(v,d)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d}),pct=v=>F(v*100,1)+'%',dec=v=>F(+v,2),pp=v=>F(v*100,1)+' p.p.',esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'),sn=s=>s.replace(/ - \d+$/,'');
+const selE=$('#selectEscola'),q=$('#q'),metric=$('#metric'),tier=$('#tier'),vis=$('#vis'),fonte=$('#fonte');
+const NOME={indice:'índice concluídas/aluno',percAtivos:'% de alunos ativos',concluidas:'atividades concluídas',iniciadas:'atividades iniciadas'};
+function agg(l){const s=k=>l.reduce((a,x)=>a+x[k],0),m=s('matriculas'),a=s('ativos'),i=s('iniciadas'),c=s('concluidas');return{n:l.length,matriculas:m,ativos:a,iniciadas:i,concluidas:c,percAtivos:a/(m||1),taxa:i?c/i:0,indice:l.reduce((t,x)=>t+x.indice*x.matriculas,0)/(m||1)}}
+function aPartirDeBanco(linhas){return{ano:linhas[0].ano,escolas:linhas.map(r=>{const m=Math.round(+r.total_matriculas)||0,a=Math.round(+r.alunos_ativos_no_periodo)||0;return{escola:r.escola,matriculas:m,ativos:a,percAtivos:r.percentual_alunos_ativos_no_periodo==null?a/(m||1):Number(r.percentual_alunos_ativos_no_periodo),iniciadas:Math.round(+r.total_de_atividades_iniciadas)||0,concluidas:Math.round(+r.total_de_atividades_concluidas)||0,indice:r.indice_de_atividades_concluidas_por_aluno==null?0:Number(r.indice_de_atividades_concluidas_por_aluno)}})}}
+const dl=(v,r,f,suf='')=>{const d=v-r;if(Math.abs(d)<1e-9)return'<span class="dl">igual à média regional</span>';return'<span class="dl '+(d>0?'up':'dn')+'">'+(d>0?'▲ ':'▼ ')+f(Math.abs(d))+suf+'</span>'};
+function base(){const t=q.value.trim().toLowerCase(),e=selE.value,f=tier.value;return DATA.escolas.filter(x=>(!e||x.escola===e)&&x.escola.toLowerCase().includes(t)&&(!f||(f==='up'?x.indice>=R.indice:x.indice<R.indice)))}
+function rank(id,k,fmt,l,asc,ref,n){const mx=Math.max(...DATA.escolas.map(x=>x[k]))||1,a=[...l].sort((x,y)=>asc?x[k]-y[k]:y[k]-x[k]).slice(0,n);$(id).innerHTML=a.length?a.map((x,i)=>`<div class="row" data-e="${esc(x.escola)}"><span class="pos">${i+1}</span><div><div class="school" title="${esc(x.escola)}">${esc(sn(x.escola))}</div><div class="bar"><i style="width:${x[k]/mx*100}%"></i><u style="left:${ref/mx*100}%"></u></div></div><b>${fmt(x[k])}</b></div>`).join(''):'<p class="empty">Nenhuma escola encontrada.</p>'}
+function scatter(l){const W=620,H=330,L=46,P=14,T=12,B=40,A=DATA.escolas,x0=Math.floor(Math.min(...A.map(x=>x.percAtivos))*20)/20,y1=Math.ceil(Math.max(...A.map(x=>x.indice))*2)/2,X=v=>L+(v-x0)/(1-x0)*(W-L-P),Y=v=>H-B-v/y1*(H-T-B),on=new Set(l.map(x=>x.escola));
+let s=`<svg viewBox="0 0 ${W} ${H}">`;
+for(let v=0;v<=y1+1e-9;v+=.5)s+=`<line x1="${L}" x2="${W-P}" y1="${Y(v)}" y2="${Y(v)}" class="g"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`;
+for(let v=x0;v<1.0001;v+=.05)s+=`<text x="${X(v)}" y="${H-B+16}" text-anchor="middle">${Math.round(v*100)}%</text>`;
+s+=`<line x1="${X(R.percAtivos)}" x2="${X(R.percAtivos)}" y1="${T}" y2="${H-B}" class="ref"/><line x1="${L}" x2="${W-P}" y1="${Y(R.indice)}" y2="${Y(R.indice)}" class="ref"/>`;
+s+=[...A].sort((a,b)=>b.matriculas-a.matriculas).map(x=>`<circle data-e="${esc(x.escola)}" cx="${X(x.percAtivos)}" cy="${Y(x.indice)}" r="${4+Math.sqrt(x.matriculas)/2.2}" fill="${x.indice>=R.indice?'#0d9488':'#f59e0b'}" opacity="${on.has(x.escola)?.8:.12}"><title>${esc(sn(x.escola))}\nÍndice ${dec(x.indice)}, ${pct(x.percAtivos)} ativos, ${nf(x.matriculas)} matrículas</title></circle>`).join('');
+$('#sc').innerHTML=s+`<text x="${W/2}" y="${H-4}" text-anchor="middle">% de alunos ativos</text><text transform="translate(12 ${H/2}) rotate(-90)" text-anchor="middle">Índice concluídas/aluno</text></svg>`}
+function hist(l){const E=[0,.5,1,1.5,2,2.5,99],lab=['até 0,5','0,5 a 1','1 a 1,5','1,5 a 2','2 a 2,5','2,5 ou mais'],c=lab.map((_,i)=>l.filter(x=>x.indice>=E[i]&&x.indice<E[i+1]).length),mx=Math.max(...c,1),ri=E.findIndex((e,i)=>R.indice>=e&&R.indice<E[i+1]);
+$('#hs').innerHTML=c.map((n,i)=>`<div class="col${i===ri?' me':''}"><b>${n}</b><i style="height:${Math.round(n/mx*100)}px"></i><span>${lab[i]}</span></div>`).join('');$('#hl').textContent='A faixa escura contém a média regional ('+dec(R.indice)+').'}
+function funnel(S){const r=[['Matrículas',S.matriculas,1],['Alunos ativos',S.ativos,S.percAtivos,R.percAtivos],['Atividades iniciadas',S.iniciadas,1],['Atividades concluídas',S.concluidas,S.taxa,R.taxa]];
+$('#fn').innerHTML=r.map(x=>`<div class="f"><b>${x[0]}</b><div class="bar big"><i style="width:${x[2]*100}%"></i>${x[3]?`<u style="left:${x[3]*100}%"></u>`:''}</div><strong>${nf(x[1])}${x[3]?`<small>${pct(x[2])}</small>`:''}</strong></div>`).join('')}
+const cols=[['escola','Escola'],['matriculas','Matrículas'],['percAtivos','% ativos'],['iniciadas','Iniciadas'],['concluidas','Concluídas'],['indice','Índice']];
+const sorted=l=>[...l].sort((x,y)=>ts.k==='escola'?ts.d*x.escola.localeCompare(y.escola,'pt-BR'):ts.d*(x[ts.k]-y[ts.k]));
+function table(l){$('#tb thead').innerHTML='<tr>'+cols.map(c=>`<th data-k="${c[0]}">${c[1]}${ts.k===c[0]?(ts.d>0?' ▲':' ▼'):''}</th>`).join('')+'<th style="cursor:default">Índice vs região</th></tr>';
+$('#tb tbody').innerHTML=sorted(l).map(x=>`<tr><td title="${esc(x.escola)}">${esc(x.escola)}</td><td>${nf(x.matriculas)}</td><td>${pct(x.percAtivos)}</td><td>${nf(x.iniciadas)}</td><td>${nf(x.concluidas)}</td><td><b>${dec(x.indice)}</b></td><td>${dl(x.indice,R.indice,dec)}</td></tr>`).join('')}
+function render(){const l=base(),S=agg(l),k=metric.value,f={indice:dec,percAtivos:pct,concluidas:nf,iniciadas:nf}[k],ref={indice:R.indice,percAtivos:R.percAtivos,concluidas:R.concluidas/R.n,iniciadas:R.iniciadas/R.n}[k],ipa=S.iniciadas/(S.ativos||1);
+$('#sub').textContent=l.length+' de '+R.n+' escolas no filtro atual.';$('#t1').textContent='Ranking: '+NOME[k];
+$('#cards').innerHTML=[['Escolas',nf(S.n),'de '+nf(R.n)+' da região',''],['Alunos ativos',nf(S.ativos),pct(S.percAtivos)+' das '+nf(S.matriculas)+' matrículas',dl(S.percAtivos,R.percAtivos,pp,' vs região')],['Atividades iniciadas',nf(S.iniciadas),dec(ipa)+' por aluno ativo',dl(ipa,R.iniciadas/R.ativos,dec,' vs região')],['Atividades concluídas',nf(S.concluidas),pct(S.taxa)+' das iniciadas',dl(S.taxa,R.taxa,pp,' vs região')],['Índice concluídas/aluno',dec(S.indice),'Ponderado por matrículas',dl(S.indice,R.indice,dec,' vs região')]].map(x=>`<article class="card"><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="d">${x[2]}</div>${x[3]}</article>`).join('');
+const v=vis.value;$('#r1').classList.toggle('warn',v==='bot');rank('#r1',k,f,l,v==='bot'?1:0,ref,v==='all'?l.length:10);scatter(l);hist(l);funnel(S);table(l)}
+function init(){R=agg(DATA.escolas);const e=selE.value,A=DATA.escolas,I=A.map(x=>x.indice),up=A.filter(x=>x.indice>=R.indice).length,mx=k=>Math.max(...A.map(x=>x[k]));
+selE.innerHTML='<option value="">Todas as escolas</option>'+[...A].sort((a,b)=>a.escola.localeCompare(b.escola,'pt-BR')).map(x=>'<option value="'+esc(x.escola)+'">'+esc(x.escola)+'</option>').join('');if([...selE.options].some(o=>o.value===e))selE.value=e;
+$('#avgSub').textContent=R.n+' escolas, '+nf(R.matriculas)+' matrículas. Referência para comparar cada escola e cada filtro.';
+$('#avg').innerHTML=[['Índice concluídas/aluno',dec(R.indice),R.indice/Math.max(...I)],['Alunos ativos',pct(R.percAtivos),R.percAtivos],['Taxa de conclusão',pct(R.taxa),R.taxa],['Concluídas por escola',nf(R.concluidas/R.n),R.concluidas/R.n/mx('concluidas')],['Matrículas por escola',nf(R.matriculas/R.n),R.matriculas/R.n/mx('matriculas')],['Escolas acima da média',up+' de '+R.n,up/R.n]].map(x=>`<div><div class="k">${x[0]}</div><div class="v">${x[1]}</div><div class="bar"><i style="width:${x[2]*100}%"></i></div></div>`).join('');render()}
+[q,selE,tier,metric,vis].forEach(el=>el.addEventListener(el===q?'input':'change',render));
+$('#reset').onclick=()=>{q.value='';selE.value='';tier.value='';metric.value='indice';vis.value='top';render()};
+document.addEventListener('click',e=>{const r=e.target.closest('[data-e]');if(r){selE.value=r.dataset.e;render()}const h=e.target.closest('th[data-k]');if(h){const k=h.dataset.k;ts=ts.k===k?{k,d:-ts.d}:{k,d:k==='escola'?1:-1};table(base())}});
+$('#csv').onclick=()=>{const t=['Escola;Matrículas;Alunos ativos;% ativos;Iniciadas;Concluídas;Índice',...sorted(base()).map(x=>[x.escola,x.matriculas,x.ativos,dec(x.percAtivos*100),x.iniciadas,x.concluidas,dec(x.indice)].join(';'))].join('\n'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/csv'}));a.download='matific-escolas.csv';a.click()};
+async function carregarSupabase(){
+  try{
+    const {data:anos,error:erroAno}=await supabaseClient.from('resultados_matific').select('ano').order('ano',{ascending:false}).limit(1);
+    if(erroAno||!anos||!anos.length)return;
+    const {data,error}=await supabaseClient.from('resultados_matific').select('*').eq('ano',anos[0].ano);
+    if(error||!data||data.length<10)return;
+    DATA=aPartirDeBanco(data);
+    fonte.textContent='Fonte: Supabase (resultados_matific), ano letivo '+DATA.ano+', importada via admin.html.';
+    init();
+  }catch(err){console.warn('Falha ao buscar resultados_matific:',err.message);}
+}
+init();
+(async()=>{const {data:{session}}=await supabaseClient.auth.getSession();if(!session){location.href='index.html';return;}carregarSupabase();})();
+</script></body></html>
