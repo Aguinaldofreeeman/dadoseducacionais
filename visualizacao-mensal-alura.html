@@ -36,7 +36,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     <div class="readout" id="readout" aria-live="polite"></div></section>
   <section class="card" id="escolaSec" aria-labelledby="esk" hidden><h2 id="esk">Escola selecionada · <span id="escolaNome"></span></h2><p class="sub" id="eskSub"></p><div class="kpis s-visualizacao-mensal-alura-2" id="eskKpis"></div></section>
   <section aria-labelledby="ht"><h2 id="ht">Escola por escola</h2><p class="sub" id="tsub"></p>
-    <div class="tools"><label class="row s-visualizacao-mensal-alura-3"><span class="sub">Escola</span><select id="school" aria-label="Selecionar escola"></select></label><label class="row s-visualizacao-mensal-alura-4"><span class="sub">Ordenar</span><select id="sort"></select></label></div>
+    <div class="tools"><label class="row s-visualizacao-mensal-alura-3"><span class="sub">Escola</span><select id="school" aria-label="Selecionar escola"></select></label><label class="row s-visualizacao-mensal-alura-4"><span class="sub">Ordenar</span><select id="sort"></select></label><button class="btn btn--outline" id="csv" type="button">Exportar CSV</button></div>
     <div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
     <p class="note s-visualizacao-mensal-alura-5">Escolas sem dado no mês aparecem com “–”. Médias da rede ponderam pelas matrículas no índice de acessos; nos demais índices é a média simples das escolas.</p></section>
 <p class="s-visualizacao-mensal-alura-6" data-atualizacao="alura-mensal">Fonte: Escola Total.</p>
@@ -199,14 +199,20 @@ function setSort(){const cur=$('sort').value||'nome';const l=MS[sel[sel.length-1
   if(sel.length>1)opts.push(['subiu','Mais subiu'],['caiu','Mais caiu']);
   $('sort').innerHTML=opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
   $('sort').value=opts.some(o=>o[0]===cur)?cur:'nome'}
-function renderTable(){
-  const f=sel[0],l=sel[sel.length-1],multi=sel.length>1,i=metric.i;
-  let idx=SCHOOLS.map((n,k)=>k);
+// Ordem das linhas da tabela (também usada na exportação CSV)
+function ordenarEscolas(){
+  const f=sel[0],l=sel[sel.length-1],i=metric.i;
+  const idx=SCHOOLS.map((n,k)=>k);
   const val=(mes,k)=>DATA[mes][k][i],dl=k=>{const a=val(f,k),b=val(l,k);return a==null||b==null?null:b-a};
   const s=$('sort').value;const cmp=(g,dir)=>(a,b)=>{const x=g(a),y=g(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;return dir*(x-y)};
   if(s==='nome')idx.sort((a,b)=>SCHOOLS[a].localeCompare(SCHOOLS[b],'pt-BR'));
   else if(s==='maior')idx.sort(cmp(k=>val(l,k),-1));else if(s==='menor')idx.sort(cmp(k=>val(l,k),1));
   else if(s==='subiu')idx.sort(cmp(dl,-1));else if(s==='caiu')idx.sort(cmp(dl,1));
+  return idx}
+function renderTable(){
+  const f=sel[0],l=sel[sel.length-1],multi=sel.length>1,i=metric.i;
+  const idx=ordenarEscolas();
+  const val=(mes,k)=>DATA[mes][k][i];
   $('thead').innerHTML=`<tr><th>Escola</th>${sel.map(n=>`<th>${MS[n-1]}</th>`).join('')}${multi?`<th>Variação ${MS[f-1]}→${MS[l-1]}</th>`:''}</tr>`;
   const totRow=`<tr class="tot"><td>Rede (${SCHOOLS.length} escolas)</td>${sel.map(n=>`<td>${fmt(metric,agg(n,metric))}</td>`).join('')}${multi?`<td>${(()=>{const d=fmtDelta(metric,agg(f,metric),agg(l,metric));return d?`<span class="d ${d.cls}">${d.ar} ${d.t}</span>`:'–'})()}</td>`:''}</tr>`;
   const body=idx.map(k=>{const d=multi?fmtDelta(metric,val(f,k),val(l,k)):null;
@@ -214,6 +220,32 @@ function renderTable(){
   $('tbody').innerHTML=idx.length?totRow+body:`<tr><td class="empty" colspan="${sel.length+2}">Nenhuma escola encontrada para “${q}”.</td></tr>`;
   $('tsub').textContent=`${metric.n} em ${sel.map(n=>MN[n-1]).join(', ')}. ${idx.length} de ${SCHOOLS.length} escolas.`;
 }
+// Exporta a tabela como está na tela: mesmas colunas, mesma ordem e mesma seleção de meses.
+// Números sem separador de milhar e com vírgula decimal, para abrir direto no Excel em pt-BR.
+function exportarCSV(){
+  const f=sel[0],l=sel[sel.length-1],multi=sel.length>1,i=metric.i;
+  const idx=ordenarEscolas();
+  const val=(mes,k)=>DATA[mes][k][i];
+  const casas=metric.f==='int'?0:metric.f==='d2'?2:1;
+  const num=v=>v==null||isNaN(v)?'':((metric.f==='pct'?v*100:v).toFixed(casas)).replace('.',',');
+  const cel=v=>{const s=String(v??'');return /[";\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+  const cab=['Escola',...sel.map(n=>`${MS[n-1]}/${ANO}`)];
+  if(multi)cab.push(`Variação ${MS[f-1]}→${MS[l-1]}${metric.f==='pct'?' (p.p.)':''}`);
+  const linhas=[cab];
+  const va=agg(f,metric),vb=agg(l,metric);
+  linhas.push([`Rede (${SCHOOLS.length} escolas)`,...sel.map(n=>num(agg(n,metric))),...(multi?[va==null||vb==null?'':num(vb-va)]:[])]);
+  idx.forEach(k=>{const a=val(f,k),b=val(l,k);
+    linhas.push([SCHOOLS[k],...sel.map(n=>num(val(n,k))),...(multi?[a==null||b==null?'':num(b-a)]:[])]);
+  });
+  const texto='\ufeff'+linhas.map(r=>r.map(cel).join(';')).join('\r\n');
+  const meses=sel.length<=4?sel.map(n=>MS[n-1].toLowerCase()).join('-'):`${MS[f-1].toLowerCase()}-a-${MS[l-1].toLowerCase()}`;
+  const slug=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([texto],{type:'text/csv;charset=utf-8'}));
+  a.download=`alura-mensal-${slug(metric.n)}-${meses}-${ANO}.csv`;
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('csv').addEventListener('click',exportarCSV);
 function renderSchoolKpis(){
   const sec=$('escolaSec');
   if(chosenSchool==null){sec.hidden=true;return;}
