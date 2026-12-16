@@ -44,13 +44,15 @@ td{padding:8px 10px;border-bottom:1px solid var(--p-b);text-align:right;white-sp
 /* Sele??o manual de per?odos (modelo khan/matific) */
 .prow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .plbl{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--p-m)}
-.pchips{display:flex;gap:6px;flex-wrap:wrap}
-.pchip{padding:6px 12px;border:1px solid var(--p-b);border-radius:8px;background:var(--p-c);color:var(--p-t);font:600 12.5px/1.3 inherit;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;gap:1px}
-.pchip small{font-size:10.5px;font-weight:400;color:var(--p-m)}
-.pchip i{font-style:normal;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
-.pchip[aria-pressed="true"]{border-color:var(--p-a)}
-.pchip.cmp{background:color-mix(in srgb,var(--p-a) 15%,var(--p-c))}
-.pchip.cur{background:var(--p-a);color:var(--surface)}
-.pchip.cur small{color:var(--surface);opacity:.85}
+.pchips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px}
+.pchip{min-height:54px;padding:6px 8px;border:1px solid var(--p-b);border-radius:8px;background:var(--p-c);color:var(--p-t);font:600 12.5px/1.2 inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;transition:background var(--dur-fast) var(--ease),border-color var(--dur-fast) var(--ease),color var(--dur-fast) var(--ease)}
+.pchip:hover{background:var(--surface-3);border-color:var(--border-strong)}
+.pchip small{font-size:11px;font-weight:500;line-height:1.15;color:var(--p-m);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pchip i{font-style:normal;font-size:9px;line-height:1;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.75}
+.pchip[aria-pressed="true"]{border-color:var(--p-a);box-shadow:inset 0 0 0 1px var(--p-a)}
+.pchip.cmp{background:color-mix(in srgb,var(--p-a) 12%,var(--p-c))}
+.pchip.cur{background:var(--p-a);border-color:var(--p-a);color:var(--accent-fg)}
+.pchip.cur small,.pchip.cur i{color:var(--accent-fg);opacity:.9}
+.pchip.cur:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
 #tab-resultados tfoot td{font-weight:700;border-top:2px solid var(--p-b)}
 #tab-resultados tfoot small{display:block;font-size:10.5px;font-weight:400;color:var(--p-m)}
