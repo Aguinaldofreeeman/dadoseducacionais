@@ -252,13 +252,18 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
         campos += '<th data-k="' + k + '" data-campo="i" title="' + esc('Ordenar por índice · ' + p.periodo) + '">I</th>' +
           '<th data-k="' + k + '" data-campo="n" title="' + esc('Ordenar por nota · ' + p.periodo) + '">N</th>';
       });
+      grupo += '<th rowspan="2" class="media" data-campo="medI" title="Ordenar por índice médio (das quinzenas visíveis)">Média I</th>' +
+        '<th rowspan="2" class="media" data-campo="medN" title="Ordenar por nota média (das quinzenas visíveis)">Média N</th>';
       thead.innerHTML = grupo + '</tr>' + campos + '</tr>';
 
-      thead.querySelectorAll('th[data-k]').forEach(th => {
+      thead.querySelectorAll('th[data-campo]').forEach(th => {
         th.addEventListener('click', () => {
-          const campo = 'k' + th.dataset.k + th.dataset.campo;
+          const ehQuinzena = th.dataset.k != null;
+          const campo = ehQuinzena ? ('k' + th.dataset.k + th.dataset.campo) : th.dataset.campo;
           ordem = (ordem.campo === campo) ? { campo: campo, dir: -ordem.dir } : { campo: campo, dir: -1 };
-          extra = [campo, 'Quinzena ' + periodos[Number(th.dataset.k)].periodo + ' · ' + (th.dataset.campo === 'i' ? 'índice' : 'nota')];
+          extra = ehQuinzena
+            ? [campo, 'Quinzena ' + periodos[Number(th.dataset.k)].periodo + ' · ' + (th.dataset.campo === 'i' ? 'índice' : 'nota')]
+            : null;
           renderOpcoes();
           render();
         });
@@ -306,9 +311,13 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
       sub.textContent = (destaque !== 'todos' ? '🔟 ' + rotuloFiltro + ' — ' : '') + lista.length + ' de ' + escolas.length + ' unidades · ' + periodos.length +
         (periodos.length === 1 ? ' quinzena · ordenado por ' : ' quinzenas · ordenado por ') + ordenadoPor + '.';
 
+      const medNRede = media(total.map(t => t.n));
+      const medIRede = media(total.map(t => t.i));
       const regional = '<tr class="regional"><td>MARILIA · Regional</td>' + periodos.map((p, k) =>
         '<td class="i' + (total[k].i == null ? ' vazio' : '') + '">' + fmtI(total[k].i) + '</td>' +
-        '<td class="n' + (total[k].n == null ? ' vazio' : '') + '">' + fmtN(total[k].n) + '</td>').join('') + '</tr>';
+        '<td class="n' + (total[k].n == null ? ' vazio' : '') + '">' + fmtN(total[k].n) + '</td>').join('') +
+        '<td class="i media' + (medIRede == null ? ' vazio' : '') + '">' + fmtI(medIRede) + '</td>' +
+        '<td class="n media' + (medNRede == null ? ' vazio' : '') + '">' + fmtN(medNRede) + '</td></tr>';
 
       rows.innerHTML = lista.map(e => {
         const tds = periodos.map((p, k) => {
@@ -316,7 +325,9 @@ const rotuloCurto = p => String(p.periodo || '').split(' a ')[0] || p.mes;
           return '<td class="i' + (s.i == null ? ' vazio' : '') + '">' + fmtI(s.i) + '</td>' +
             '<td class="n' + (s.n == null ? ' vazio' : '') + '">' + fmtN(s.n) + '</td>';
         }).join('');
-        return '<tr><td>' + esc(e.escola) + (e.codigo ? ' <span class="cod">· ' + esc(e.codigo) + '</span>' : '') + '</td>' + tds + '</tr>';
+        return '<tr><td>' + esc(e.escola) + (e.codigo ? ' <span class="cod">· ' + esc(e.codigo) + '</span>' : '') + '</td>' + tds +
+          '<td class="i media' + (e.medI == null ? ' vazio' : '') + '">' + fmtI(e.medI) + '</td>' +
+          '<td class="n media' + (e.medN == null ? ' vazio' : '') + '">' + fmtN(e.medN) + '</td></tr>';
       }).join('') + regional;
 
       montarCabecalho();

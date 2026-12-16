@@ -87,7 +87,8 @@ input[type=range]{width:100%;accent-color:var(--p-amber);cursor:pointer}
 .ins .ii{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:14px;color:var(--legacy-c-9056f6b9);background:var(--ic);flex-shrink:0}
 .ins b{font-size:12.5px;display:block;margin-bottom:3px}.ins p{font-size:11.5px;color:var(--p-muted);line-height:1.45}
 .rank-ctl{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.rank-ctl select{flex:1;min-width:150px}
-.rank{display:flex;flex-direction:column;gap:3px;max-height:470px;overflow-y:auto}
+/* #rank (id) para vencer o .rank de badge do design/app.css, que fixa height:22px e esmaga a lista */
+#rank{display:flex;flex-direction:column;gap:3px;max-height:470px;overflow-y:auto;height:auto;min-width:0;padding:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;align-items:stretch;justify-content:flex-start}
 .rrow{display:grid;grid-template-columns:30px 1fr 92px;gap:11px;align-items:center;padding:7px 9px;border-radius:11px;cursor:pointer;transition:.15s}
 .rrow:hover{background:var(--p-chip)}.rrow .pos{font-weight:700;color:var(--p-muted);text-align:center;font-size:13px}
 .rrow .pos.medal{font-size:16px}.rrow .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:5px}
@@ -97,10 +98,10 @@ input[type=range]{width:100%;accent-color:var(--p-amber);cursor:pointer}
 .fallback{padding:36px 10px;text-align:center;color:var(--p-muted);font-size:13px}
 .leg{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--p-muted);margin-top:12px}
 .leg span{display:inline-flex;align-items:center;gap:6px}.leg .sw{width:11px;height:11px;border-radius:4px}
-.bands{display:flex;gap:11px;align-items:flex-end;height:190px}
+.bands{display:flex;gap:11px;align-items:flex-end;min-height:190px}
 .bcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;cursor:pointer;text-align:center}
 .bcol .bbar{width:100%;border-radius:8px 8px 0 0;background:var(--accent);min-height:3px;opacity:.55;transition:.2s}
-.bcol:hover .bbar,.bcol.on .bbar{opacity:1}.bcol.me .bbar{background:var(--accent)}
+.bcol:hover .bbar,.bcol.on .bbar{opacity:1}.bcol.me .bbar{background:var(--accent);opacity:1}
 .bcol b{font-size:13px;font-family:'Space Grotesk'}.bcol span{font-size:10.5px;color:var(--p-muted)}.bcol small{font-size:10px;color:var(--p-muted)}
 .tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
 .search{position:relative;flex:1;min-width:220px}.search i{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--p-muted);font-size:12px}
@@ -159,6 +160,11 @@ transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1);ove
 #cmpT{width:max-content;min-width:100%}
 #cmpT th,#cmpT td{padding:6px 7px;font-size:12px;white-space:nowrap}
 #cmpT th:first-child,#cmpT td:first-child{text-align:left}
+/* Coluna Escola fixa à esquerda quando a tabela rola na horizontal */
+#cmpT tbody td:first-child{position:sticky;left:0;z-index:2;background:var(--p-solid);border-right:1px solid var(--p-line2)}
+#cmpT tbody tr:hover td:first-child{background:var(--p-chip)}
+#cmpT thead th:first-child{position:sticky;left:0;top:0;z-index:5;background:var(--p-solid);border-right:1px solid var(--p-line2)}
+@media(max-width:760px){#cmpT th:first-child,#cmpT td:first-child{max-width:150px;overflow:hidden;text-overflow:ellipsis}}
 #cmpT th:last-child,#cmpT td:last-child{min-width:68px}
 /* Coluna Média: média de cada escola entre os meses marcados */
 #cmpT th.av,#cmpT td.av{text-align:right;min-width:64px;font-weight:700;border-left:1px solid var(--p-line2);border-right:1px solid var(--p-line2);background:color-mix(in srgb,var(--warn,#b45309) 10%,transparent);color:var(--p-text)}
