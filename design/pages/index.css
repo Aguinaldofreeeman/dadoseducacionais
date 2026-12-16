@@ -8,7 +8,7 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
 #btn-area-admin { display: none; }
         
         main { padding: 40px 20px; max-width: var(--page-max); margin: 0 auto; }
-        .card { background: white; padding: 30px; border-radius: 8px;  }
+        .card { background: var(--surface); padding: 30px; border-radius: 8px;  }
         .card h2 { margin-top: 0; color: var(--accent); font-size: 22px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
         .user-welcome { font-size: 16px; color: var(--text); margin-bottom: 25px; }
 
@@ -16,7 +16,7 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
         .login-container { max-width: 450px; margin: 0 auto; }
         .form-group { margin-bottom: 16px; display: flex; flex-direction: column; gap: 6px; }
         .form-group label { font-size: 13px; font-weight: bold; color: var(--text-muted); }
-        .form-group input { padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 14px; outline: none; }
+        .form-group input { padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: 6px; font-size: 14px; outline: none; background: var(--surface); color: var(--text); }
         .form-group input:focus { border-color: var(--accent); }
         .btn-submit { background: var(--accent); color: white; border: none; width: 100%; padding: 12px; border-radius: 6px; font-weight: bold; font-size: 15px; cursor: pointer; margin-top: 10px; }
         .btn-submit:hover { background-color: var(--legacy-c-9317a49e); }
@@ -40,12 +40,12 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
             gap: 8px;
             padding: 7px 14px;
             border-radius: 999px;
-            background: var(--legacy-c-e01ebfaa);
-            border: 1px solid var(--legacy-c-e01ec3a9);
+            background: var(--surface-3);
+            border: 1px solid var(--border);
             -webkit-backdrop-filter: blur(12px);
             backdrop-filter: blur(12px);
             
-            color: var(--legacy-c-eafc6f50);
+            color: var(--text-muted);
             font-size: 13px;
             font-weight: 600;
             letter-spacing: 0.2px;
@@ -54,7 +54,7 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
             white-space: nowrap;
             transition: transform 0.2s ease, background 0.2s ease;
         }
-        .visit-counter:hover { transform: translateY(-1px); background: var(--legacy-c-e01ec064); }
+        .visit-counter:hover { transform: translateY(-1px); background: var(--surface-2); }
         .visit-counter::after {
             content: "";
             position: absolute;
