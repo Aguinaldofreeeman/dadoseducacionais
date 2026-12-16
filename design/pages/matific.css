@@ -20,7 +20,8 @@ main{max-width:var(--page-max);margin:auto;padding:22px 30px 40px}
 #sub{font-size:12px;color:var(--p-m);margin:8px 2px 0}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
 .panel{padding:20px}.panel h2{font-size:17px;color:var(--p-p);margin:0 0 4px}.panel>p{font-size:13px;color:var(--p-m);margin:0 0 14px}
-.rank{display:grid;gap:4px;align-content:start;max-height:460px;overflow-y:auto}.row{display:grid;grid-template-columns:24px 1fr 66px;gap:10px;align-items:center;font-size:13px;cursor:pointer;padding:4px;border-radius:8px}.row:hover{background:var(--p-bg)}
+/* #r1 (id) para vencer o .rank de badge do design/app.css, que fixa height:22px, centraliza e esmaga a lista */
+#r1{display:grid;gap:4px;align-content:start;max-height:460px;overflow-y:auto;height:auto;min-width:0;padding:0;border-radius:0;background:transparent;color:inherit;font-size:inherit;font-weight:inherit;align-items:stretch;justify-content:stretch}.row{display:grid;grid-template-columns:24px 1fr 66px;gap:10px;align-items:center;font-size:13px;cursor:pointer;padding:4px;border-radius:8px}.row:hover{background:var(--p-bg)}
 .pos{color:var(--p-m);font-weight:700;text-align:center}.school{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row b{text-align:right;color:var(--p-p)}
 .bar{position:relative;height:9px;background:var(--p-b);border-radius:99px;margin-top:4px}.bar i{display:block;height:100%;background:var(--p-a);border-radius:99px}
 .bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--legacy-c-ec7de414);border-radius:2px}.warn .bar i{background:var(--p-w)}
