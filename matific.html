@@ -96,8 +96,6 @@ async function carregarSupabase(){
     const {data,error}=await supabaseClient.from('resultados_matific').select('*').eq('ano',anos[0].ano);
     if(error||!data||data.length<10)return;
     DATA=aPartirDeBanco(data);
-    const detalhe=document.getElementById('fonteDetalhe');
-    if(detalhe)detalhe.textContent='Fonte: Supabase (resultados_matific), ano letivo '+DATA.ano+', importada via admin.html.';
     init();
   }catch(err){console.warn('Falha ao buscar resultados_matific:',err.message);}
 }
