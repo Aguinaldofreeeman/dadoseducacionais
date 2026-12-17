@@ -236,6 +236,66 @@
         return blocosTexto;
     }
 
+    /* ---------- formatação de órgão e título do comunicado ---------- */
+
+    /* Devolve apenas a sigla quando o heading identifica um órgão:
+       "ESCOLA ... (EFAPE)" -> EFAPE; "SUART - SUBSECRETARIA ..." -> SUART;
+       "ESE/EEC/ASURE/SEPES" -> ESE/EEC/ASURE/SEPES. Linhas de sumário
+       (com "....") e títulos da capa não entram aqui. */
+    function siglaOrgao(texto, ehTitulo) {
+        var t = limpar(texto);
+        if (!t || /\.{3,}/.test(t)) return null;
+
+        var m = t.match(/^([A-Z][A-Z0-9\/]{1,24})\s*[-–—]\s*(.+)$/);
+        if (m) {
+            var resto = m[2].replace(/\s+/g, ' ').trim();
+            var letras = resto.replace(/[^A-Za-zÀ-ÿ]/g, '');
+            if (letras.length >= 6 && resto === resto.toUpperCase() &&
+                /SUBSECRETARIA|SECRETARIA/.test(semAcento(resto))) return m[1];
+        }
+
+        if (ehTitulo) {
+            m = t.match(/^(.+?)\s*\(([A-Z][A-Z0-9\/]{1,24})\)$/);
+            if (m) {
+                var antes = m[1].replace(/\s+/g, ' ').trim();
+                if (antes.length >= 15 && antes === antes.toUpperCase()) return m[2];
+            }
+        }
+
+        if (/^[A-Z][A-Z0-9]{1,}(?:\/[A-Z][A-Z0-9]*)+$/.test(t)) return t;
+        return null;
+    }
+
+    function formatarBlocos(lista) {
+        var orgaoAnterior = false;
+        lista.forEach(function (b) {
+            b.orgao = null;
+            b.tituloComunicado = false;
+            b.textoExibicao = b.texto;
+            if (b.tipo === 'imagem') {
+                orgaoAnterior = false;
+                return;
+            }
+            var ehHeading = b.tipo === 'titulo' || b.tipo === 'subtitulo';
+            if (ehHeading && b.pagina !== 1) {
+                var sigla = siglaOrgao(b.texto, b.tipo === 'titulo');
+                if (sigla) {
+                    b.orgao = sigla;
+                    b.textoExibicao = sigla;
+                    orgaoAnterior = true;
+                    return;
+                }
+                if (orgaoAnterior && !pareceInicioDeItem(b.texto) &&
+                    !/Interessados?\s*:/i.test(b.texto)) {
+                    b.tituloComunicado = true;
+                    orgaoAnterior = false;
+                    return;
+                }
+            }
+            orgaoAnterior = false;
+        });
+    }
+
     /* ---------- imagens do PDF ---------- */
 
     function imagemParaBloco(obj) {
@@ -388,6 +448,7 @@
                     pg.blocos.forEach(function (b) { todosTexto.push(b); });
                 });
                 classificar(todosTexto);
+                formatarBlocos(todosTexto);
 
                 var lista = [];
                 paginas.forEach(function (pg) {
@@ -424,7 +485,10 @@
                     return;
                 }
                 var tag = b.tipo === 'titulo' ? 'h2' : (b.tipo === 'subtitulo' ? 'h3' : 'p');
-                html += '<' + tag + ' class="boletim-' + b.tipo + '">' + esc(b.texto) + '</' + tag + '>';
+                var classe = 'boletim-' + b.tipo;
+                if (b.orgao) classe += ' boletim-orgao';
+                else if (b.tituloComunicado) classe += ' boletim-titulo-comunicado';
+                html += '<' + tag + ' class="' + classe + '">' + esc(b.textoExibicao || b.texto) + '</' + tag + '>';
             });
             elPreview.innerHTML = html;
         }
@@ -447,10 +511,21 @@
     /* ---------- DOCX ---------- */
 
     function montarRuns(b) {
-        var linhas = b.texto.split('\n');
+        var linhas = b.textoExibicao ? b.textoExibicao.split('\n') : b.texto.split('\n');
+        var ehHeading = b.tipo === 'titulo' || b.tipo === 'subtitulo';
+        var base = { font: 'Calibri', size: ehHeading ? 24 : 22 }; /* 24 = 12 pt; 22 = 11 pt */
+        if (b.orgao) {
+            base.color = 'FFFFFF';
+            base.bold = true;
+        } else if (b.tituloComunicado) {
+            base.color = '000000';
+            base.bold = true;
+        }
         var runs = [];
         linhas.forEach(function (linha, i) {
-            var opts = { text: linha };
+            var opts = { text: linha, font: base.font, size: base.size };
+            if (base.color) opts.color = base.color;
+            if (base.bold) opts.bold = true;
             if (i > 0) opts.break = 1;
             runs.push(new docx.TextRun(opts));
         });
@@ -487,6 +562,15 @@
             if (b.tipo === 'titulo') opts.heading = D.HeadingLevel.HEADING_1;
             else if (b.tipo === 'subtitulo') opts.heading = D.HeadingLevel.HEADING_2;
             if (b.centralizado) opts.alignment = D.AlignmentType.CENTER;
+            if (b.orgao) {
+                opts.shading = { type: 'clear', color: 'auto', fill: '000000' };
+                opts.alignment = D.AlignmentType.RIGHT;
+                opts.spacing = { before: 160, after: 40 };
+            } else if (b.tituloComunicado) {
+                opts.shading = { type: 'clear', color: 'auto', fill: '92D050' };
+                opts.alignment = D.AlignmentType.LEFT;
+                opts.spacing = { before: 40, after: 80 };
+            }
             return new D.Paragraph(opts);
         });
     }
