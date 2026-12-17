@@ -173,6 +173,18 @@
             /^Interessados?\b/i.test(texto);
     }
 
+    /* Une duas linhas do mesmo bloco em texto corrido. Se a linha anterior
+       termina em hífen e a próxima começa com minúscula, é hifenização:
+       junta sem hífen e sem espaço ("atendimen-" + "to" -> "atendimento"). */
+    function juntarLinhas(anterior, proxima) {
+        var a = String(anterior || '');
+        var b = String(proxima || '').replace(/^\s+/, '');
+        if (/[-–—]$/.test(a) && /^[a-zà-ÿ]/.test(b)) {
+            return a.slice(0, -1) + b;
+        }
+        return a + ' ' + b;
+    }
+
     function montarBlocos(linhas, pagina) {
         var blocosPagina = [];
         var atual = null;
@@ -197,7 +209,7 @@
                     pagina: pagina
                 };
             } else {
-                atual.texto += '\n' + linha.texto;
+                atual.texto = juntarLinhas(atual.texto, linha.texto);
                 atual.yFim = linha.y;
             }
         });
