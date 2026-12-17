@@ -195,6 +195,8 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
 .boletim-preview .boletim-titulo:first-child { margin-top:0; }
 .boletim-preview .boletim-subtitulo { font-size:1.05rem; line-height:1.35; margin:1em 0 .35em; color:var(--text); font-weight:600; }
 .boletim-preview .boletim-paragrafo { font-size:.95rem; line-height:1.55; margin:.45em 0; color:var(--text-muted); white-space:pre-line; }
+.boletim-preview .boletim-imagem { margin:14px 0; text-align:center; }
+.boletim-preview .boletim-imagem img { max-width:100%; height:auto; border-radius:4px; }
 .boletim-status { margin-top:10px; font-size:.85rem; color:var(--text-muted); display:none; }
 .boletim-resumo { display:none; gap:8px; flex-wrap:wrap; margin-top:12px; }
 .boletim-resumo span { background:var(--surface-3); border:1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:.8rem; color:var(--text-muted); }

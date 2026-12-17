@@ -1,18 +1,32 @@
 /* ============================================================
    BOLETIM SEMANAL — ler PDF e exportar DOCX
    Dependências (CDN, carregadas em admin.html):
-   - pdf.js 2.11.319  -> window.pdfjsLib
+   - pdf.js 2.11.338  -> window.pdfjsLib
    - docx 8.5.0 (UMD) -> window.docx
+
+   O DOCX gerado sempre começa pela capa padrão da Unidade Regional
+   de Ensino de Marília (assets/boletim/capa-uremar.png). Em seguida
+   vem o conteúdo do PDF enviado: a imagem da página 1 (capa) e todo
+   o texto estruturado em títulos, subtítulos e parágrafos.
    ============================================================ */
 (function () {
     'use strict';
 
     var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
+    var CAPA_PADRAO_URL = 'assets/boletim/capa-uremar.png';
+
+    /* Imagens menores que isso (ícones/bullets) são ignoradas */
+    var IMG_MIN_AREA = 10000;
+    /* Largura máxima da imagem no DOCX (px a 96 dpi; A4 útil ≈ 602 px) */
+    var IMG_MAX_WIDTH = 600;
+    var IMG_MAX_HEIGHT = 700;
 
     var elInput = null, elLer = null, elDocx = null;
     var elPreview = null, elMsg = null, elStatus = null, elResumo = null;
     var blocos = [];
     var nomeBase = 'boletim-semanal';
+    var capaBytes = null;
+    var previewUrls = [];
 
     /* ---------- utilitários ---------- */
 
@@ -44,6 +58,10 @@
             .trim();
     }
 
+    function semAcento(s) {
+        return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+    }
+
     function mediana(nums) {
         if (!nums || !nums.length) return 10;
         var s = nums.slice().sort(function (a, b) { return a - b; });
@@ -54,6 +72,11 @@
     function ehNegrito(fontName, nomesFontes) {
         var nome = String((nomesFontes && nomesFontes[fontName]) || fontName || '');
         return /bold|black|heavy|semibold|demi|extrabold|ultrabold/i.test(nome);
+    }
+
+    function limparPreviewUrls() {
+        previewUrls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } });
+        previewUrls = [];
     }
 
     /* ---------- extração e agrupamento ---------- */
@@ -173,9 +196,9 @@
         return blocosPagina;
     }
 
-    function classificar(blocosLidos) {
+    function classificar(blocosTexto) {
         var tamanhos = [];
-        blocosLidos.forEach(function (b) {
+        blocosTexto.forEach(function (b) {
             if (b.size > 0) tamanhos.push(b.size);
         });
         var med = mediana(tamanhos) || 10;
@@ -185,13 +208,13 @@
 
         /* Textos repetidos em várias páginas (ex.: cabeçalho de data) não viram heading */
         var paginasPorTexto = {};
-        blocosLidos.forEach(function (b) {
+        blocosTexto.forEach(function (b) {
             var chave = b.texto.replace(/\s+/g, ' ').trim().toLowerCase();
             if (!paginasPorTexto[chave]) paginasPorTexto[chave] = {};
             paginasPorTexto[chave][b.pagina] = true;
         });
 
-        blocosLidos.forEach(function (b) {
+        blocosTexto.forEach(function (b) {
             var chave = b.texto.replace(/\s+/g, ' ').trim().toLowerCase();
             var repeteCabecalho = Object.keys(paginasPorTexto[chave] || {}).length >= 2 &&
                 b.size <= med * 1.35;
@@ -210,7 +233,90 @@
             /* Preserva a página inicial: títulos/subtítulos da capa centralizados */
             b.centralizado = b.pagina === 1 && b.tipo !== 'paragrafo';
         });
-        return blocosLidos;
+        return blocosTexto;
+    }
+
+    /* ---------- imagens do PDF ---------- */
+
+    function imagemParaBloco(obj) {
+        var w = obj.width, h = obj.height, kind = obj.kind, data = obj.data;
+        if (!w || !h || !data) return Promise.resolve(null);
+        if (w * h < IMG_MIN_AREA) return Promise.resolve(null);
+
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        var imageData = ctx.createImageData(w, h);
+        var out = imageData.data;
+
+        if (kind === 2) {
+            /* RGB 24bpp -> RGBA */
+            for (var i = 0, j = 0, k = 0; i < w * h; i++) {
+                out[j++] = data[k++];
+                out[j++] = data[k++];
+                out[j++] = data[k++];
+                out[j++] = 255;
+            }
+        } else if (kind === 3) {
+            /* RGBA 32bpp -> compõe sobre fundo branco (DOCX é página branca) */
+            for (var p = 0, q = 0; p < w * h; p++, q += 4) {
+                var a = data[q + 3] / 255;
+                out[q] = Math.round(data[q] * a + 255 * (1 - a));
+                out[q + 1] = Math.round(data[q + 1] * a + 255 * (1 - a));
+                out[q + 2] = Math.round(data[q + 2] * a + 255 * (1 - a));
+                out[q + 3] = 255;
+            }
+        } else {
+            /* GRAYSCALE_1BPP ou outros formatos: ignora */
+            return Promise.resolve(null);
+        }
+
+        ctx.putImageData(imageData, 0, 0);
+
+        return new Promise(function (resolve) {
+            canvas.toBlob(function (blob) {
+                if (!blob) return resolve(null);
+                var reader = new FileReader();
+                reader.onload = function () {
+                    resolve({ bytes: new Uint8Array(reader.result), w: w, h: h });
+                };
+                reader.onerror = function () { resolve(null); };
+                reader.readAsArrayBuffer(blob);
+            }, 'image/png');
+        });
+    }
+
+    function extrairImagensPagina(p, operatorList) {
+        if (!operatorList || !pdfjsLib.OPS) return Promise.resolve([]);
+        var OPS = pdfjsLib.OPS;
+        var nomesOps = {};
+        for (var k in OPS) {
+            if (Object.prototype.hasOwnProperty.call(OPS, k)) nomesOps[OPS[k]] = k;
+        }
+        var vistos = {};
+        var promessas = [];
+
+        for (var i = 0; i < operatorList.fnArray.length; i++) {
+            var fn = operatorList.fnArray[i];
+            if (nomesOps[fn] !== 'paintImageXObject') continue;
+            var args = operatorList.argsArray[i];
+            var id = args && args[0];
+            if (!id || vistos[id]) continue;
+            vistos[id] = true;
+
+            var obj = null;
+            try { obj = p.objs.get(id); } catch (e1) {
+                try { obj = p.commonObjs.get(id); } catch (e2) { obj = null; }
+            }
+            if (!obj || !obj.width || !obj.height || !obj.data) continue;
+            if (obj.width * obj.height < IMG_MIN_AREA) continue;
+            promessas.push(imagemParaBloco(obj));
+        }
+
+        return Promise.all(promessas).then(function (lista) {
+            return lista.filter(function (x) { return !!x; });
+        });
     }
 
     function extrairPDF(arrayBuffer, aoProgredir) {
@@ -221,18 +327,20 @@
 
         return pdfjsLib.getDocument({ data: arrayBuffer }).promise.then(function (pdf) {
             var numPaginas = pdf.numPages;
-            var todosBlocos = [];
+            var paginasConteudo = [];
             var pagina = 1;
+            var capaUremar = false;
 
             function proximaPagina() {
-                if (pagina > numPaginas) return Promise.resolve(todosBlocos);
+                if (pagina > numPaginas) return Promise.resolve(paginasConteudo);
                 if (aoProgredir) aoProgredir(pagina, numPaginas);
                 var paginaAtual = pagina;
                 return pdf.getPage(paginaAtual).then(function (p) {
                     return p.getTextContent().then(function (content) {
-                        /* getOperatorList carrega as fontes em p.commonObjs para
-                           descobrir o nome real (ex.: "Calibri-Bold"). */
-                        return p.getOperatorList().then(function () {
+                        /* getOperatorList carrega as fontes em p.commonObjs e as
+                           imagens em p.objs, permitindo descobrir o nome real da
+                           fonte (ex.: "Calibri-Bold") e extrair as imagens. */
+                        return p.getOperatorList().then(function (opList) {
                             var nomesFontes = {};
                             Object.keys(content.styles || {}).forEach(function (id) {
                                 try {
@@ -241,16 +349,63 @@
                                 } catch (e) { /* fonte não resolvida */ }
                             });
                             var linhas = montarLinhas(content.items, nomesFontes);
-                            todosBlocos = todosBlocos.concat(montarBlocos(linhas, paginaAtual));
-                            pagina++;
-                            return proximaPagina();
+                            var blocosPagina = montarBlocos(linhas, paginaAtual);
+
+                            if (paginaAtual === 1) {
+                                var textoPagina = semAcento(blocosPagina.map(function (b) { return b.texto; }).join(' '));
+                                capaUremar = /UNIDADE REGIONAL DE ENSINO DE MARILIA/.test(textoPagina) &&
+                                    /BOLETIM SEMANAL/.test(textoPagina);
+                            }
+
+                            var processarImagens = function () {
+                                if (capaUremar && paginaAtual === 1) {
+                                    /* a capa padrão substitui a página inicial do UREMAR */
+                                    paginasConteudo.push({ pagina: paginaAtual, blocos: [], imagens: [] });
+                                    return Promise.resolve();
+                                }
+                                /* só interessa a imagem da página 1 (capa do boletim) */
+                                if (paginaAtual !== 1) {
+                                    paginasConteudo.push({ pagina: paginaAtual, blocos: blocosPagina, imagens: [] });
+                                    return Promise.resolve();
+                                }
+                                return extrairImagensPagina(p, opList).then(function (imgs) {
+                                    paginasConteudo.push({ pagina: paginaAtual, blocos: blocosPagina, imagens: imgs });
+                                });
+                            };
+
+                            return processarImagens().then(function () {
+                                pagina++;
+                                return proximaPagina();
+                            });
                         });
                     });
                 });
             }
 
-            return proximaPagina().then(function (lista) {
-                return classificar(lista);
+            return proximaPagina().then(function (paginas) {
+                var todosTexto = [];
+                paginas.forEach(function (pg) {
+                    pg.blocos.forEach(function (b) { todosTexto.push(b); });
+                });
+                classificar(todosTexto);
+
+                var lista = [];
+                paginas.forEach(function (pg) {
+                    pg.imagens.forEach(function (im) {
+                        var url = URL.createObjectURL(new Blob([im.bytes], { type: 'image/png' }));
+                        previewUrls.push(url);
+                        lista.push({
+                            tipo: 'imagem',
+                            pagina: pg.pagina,
+                            bytes: im.bytes,
+                            width: im.w,
+                            height: im.h,
+                            url: url
+                        });
+                    });
+                    pg.blocos.forEach(function (b) { lista.push(b); });
+                });
+                return lista;
             });
         });
     }
@@ -264,6 +419,10 @@
         } else {
             var html = '';
             blocos.forEach(function (b) {
+                if (b.tipo === 'imagem') {
+                    html += '<figure class="boletim-imagem"><img src="' + b.url + '" alt="Imagem extraída do PDF"></figure>';
+                    return;
+                }
                 var tag = b.tipo === 'titulo' ? 'h2' : (b.tipo === 'subtitulo' ? 'h3' : 'p');
                 html += '<' + tag + ' class="boletim-' + b.tipo + '">' + esc(b.texto) + '</' + tag + '>';
             });
@@ -271,13 +430,16 @@
         }
 
         if (elResumo) {
-            var nT = 0, nS = 0, nP = 0;
+            var nT = 0, nS = 0, nP = 0, nI = 0;
             blocos.forEach(function (b) {
                 if (b.tipo === 'titulo') nT++;
                 else if (b.tipo === 'subtitulo') nS++;
+                else if (b.tipo === 'imagem') nI++;
                 else nP++;
             });
-            elResumo.innerHTML = '<span>' + nT + ' título(s)</span><span>' + nS + ' subtítulo(s)</span><span>' + nP + ' parágrafo(s)</span>';
+            var resumo = '<span>' + nT + ' título(s)</span><span>' + nS + ' subtítulo(s)</span><span>' + nP + ' parágrafo(s)</span>';
+            if (nI) resumo += '<span>' + nI + ' imagem(ns)</span>';
+            elResumo.innerHTML = resumo;
             elResumo.style.display = 'flex';
         }
     }
@@ -295,6 +457,53 @@
         return runs;
     }
 
+    function dimsImagem(b) {
+        var w = b.width, h = b.height;
+        if (w > IMG_MAX_WIDTH) {
+            h = Math.round(h * IMG_MAX_WIDTH / w);
+            w = IMG_MAX_WIDTH;
+        }
+        if (h > IMG_MAX_HEIGHT) {
+            w = Math.round(w * IMG_MAX_HEIGHT / h);
+            h = IMG_MAX_HEIGHT;
+        }
+        return { width: Math.max(1, w), height: Math.max(1, h) };
+    }
+
+    function montarChildren(D) {
+        return blocos.map(function (b) {
+            if (b.tipo === 'imagem') {
+                var dim = dimsImagem(b);
+                return new D.Paragraph({
+                    alignment: D.AlignmentType.CENTER,
+                    spacing: { before: 120, after: 120 },
+                    children: [new D.ImageRun({
+                        data: b.bytes,
+                        transformation: { width: dim.width, height: dim.height }
+                    })]
+                });
+            }
+            var opts = { children: montarRuns(b) };
+            if (b.tipo === 'titulo') opts.heading = D.HeadingLevel.HEADING_1;
+            else if (b.tipo === 'subtitulo') opts.heading = D.HeadingLevel.HEADING_2;
+            if (b.centralizado) opts.alignment = D.AlignmentType.CENTER;
+            return new D.Paragraph(opts);
+        });
+    }
+
+    function carregarCapaPadrao() {
+        if (capaBytes) return Promise.resolve(capaBytes);
+        return fetch(CAPA_PADRAO_URL).then(function (resp) {
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return resp.arrayBuffer();
+        }).then(function (buf) {
+            capaBytes = new Uint8Array(buf);
+            return capaBytes;
+        }).catch(function () {
+            throw new Error('Não foi possível carregar a capa padrão (' + CAPA_PADRAO_URL + ').');
+        });
+    }
+
     function gerarDocx() {
         if (!blocos.length) return;
         if (!window.docx) {
@@ -303,23 +512,47 @@
         }
         var D = window.docx;
 
-        var children = blocos.map(function (b) {
-            var opts = { children: montarRuns(b) };
-            if (b.tipo === 'titulo') opts.heading = D.HeadingLevel.HEADING_1;
-            else if (b.tipo === 'subtitulo') opts.heading = D.HeadingLevel.HEADING_2;
-            if (b.centralizado) opts.alignment = D.AlignmentType.CENTER;
-            return new D.Paragraph(opts);
-        });
-
-        var doc = new D.Document({
-            sections: [{ children: children }]
-        });
-
         setMsg('Gerando DOCX…', 'success');
         elDocx.disabled = true;
         elDocx.textContent = 'Gerando…';
 
-        D.Packer.toBlob(doc).then(function (blob) {
+        carregarCapaPadrao().then(function (capa) {
+            var children = montarChildren(D);
+            var pageA4 = { width: 11906, height: 16838 }; /* twips */
+            var capaParagrafo = new D.Paragraph({
+                alignment: D.AlignmentType.CENTER,
+                spacing: { before: 0, after: 0, line: 240 },
+                children: [new D.ImageRun({
+                    data: capa,
+                    transformation: { width: 793, height: 1121 }
+                })]
+            });
+
+            var doc = new D.Document({
+                sections: [
+                    {
+                        properties: {
+                            page: {
+                                size: pageA4,
+                                margin: { top: 0, right: 0, bottom: 0, left: 0, header: 0, footer: 0, gutter: 0 }
+                            }
+                        },
+                        children: [capaParagrafo]
+                    },
+                    {
+                        properties: {
+                            page: {
+                                size: pageA4,
+                                margin: { top: 1134, right: 1134, bottom: 1134, left: 1134, header: 708, footer: 708, gutter: 0 }
+                            }
+                        },
+                        children: children
+                    }
+                ]
+            });
+
+            return D.Packer.toBlob(doc);
+        }).then(function (blob) {
             var url = URL.createObjectURL(blob);
             var a = document.createElement('a');
             a.href = url;
@@ -361,6 +594,7 @@
         elDocx.disabled = true;
         if (elPreview) elPreview.innerHTML = '';
         if (elResumo) elResumo.style.display = 'none';
+        limparPreviewUrls();
         blocos = [];
 
         var reader = new FileReader();
@@ -371,7 +605,9 @@
                 blocos = lista;
                 renderPrevia();
                 setStatus('');
-                setMsg('PDF lido: ' + blocos.length + ' blocos extraídos.', 'success');
+                var nTexto = 0, nImg = 0;
+                blocos.forEach(function (b) { if (b.tipo === 'imagem') nImg++; else nTexto++; });
+                setMsg('PDF lido: ' + nTexto + ' blocos de texto e ' + nImg + ' imagem(ns) extraídos.', 'success');
                 elLer.disabled = false;
                 elLer.textContent = '1. Ler e Pré-visualizar';
                 elDocx.disabled = blocos.length === 0;
@@ -408,6 +644,7 @@
         elDocx.addEventListener('click', gerarDocx);
         elInput.addEventListener('change', function () {
             blocos = [];
+            limparPreviewUrls();
             if (elPreview) elPreview.innerHTML = '';
             if (elResumo) elResumo.style.display = 'none';
             setMsg('');
