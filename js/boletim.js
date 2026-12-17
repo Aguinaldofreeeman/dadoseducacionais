@@ -340,6 +340,23 @@
         return d.getFullYear() + '-' + mm + '-' + dd;
     }
 
+    function marcarQuebraSumario(lista) {
+        var iSum = -1;
+        for (var i = 0; i < lista.length; i++) {
+            if (lista[i].tipo !== 'imagem' && /^SUM[ÁA]RIO/i.test(lista[i].texto || '')) { iSum = i; break; }
+        }
+        if (iSum < 0) return;
+        var paginaSumario = lista[iSum].pagina;
+        /* o sumário termina quando começa a próxima página do PDF */
+        for (var j = iSum + 1; j < lista.length; j++) {
+            if (lista[j].tipo === 'imagem') continue;
+            if (lista[j].pagina > paginaSumario) {
+                lista[j].quebraAntes = true;
+                return;
+            }
+        }
+    }
+
     /* ---------- imagens do PDF ---------- */
 
     function imagemParaBloco(obj) {
@@ -488,6 +505,7 @@
                 });
                 classificar(todosTexto);
                 formatarBlocos(todosTexto);
+                marcarQuebraSumario(todosTexto);
 
                 var lista = [];
                 paginas.forEach(function (pg) {
@@ -598,8 +616,7 @@
                 });
             }
             var opts = { children: montarRuns(b) };
-            if (b.tipo === 'titulo') opts.heading = D.HeadingLevel.HEADING_1;
-            else if (b.tipo === 'subtitulo') opts.heading = D.HeadingLevel.HEADING_2;
+            if (b.quebraAntes) opts.pageBreakBefore = true;
             if (b.centralizado) opts.alignment = D.AlignmentType.CENTER;
             if (b.orgao) {
                 opts.shading = { type: 'clear', color: 'auto', fill: '000000' };
