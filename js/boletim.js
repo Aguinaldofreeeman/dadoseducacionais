@@ -17,7 +17,7 @@
 
     /* Rodapé fixo da capa (conforme modelo). Ajuste aqui se o nome/cargo mudar. */
     var CAPA_RODAPE = [
-        { texto: 'Prof.\u00aa Dr.\u00aa Ana Luiza Bernardo Guimar\u00e3es', italic: true, color: '#FFFFFF', size: 29, y: 1470 },
+        { texto: 'M\u00e1rcia Cavalcante Marcusso', italic: true, color: '#FFFFFF', size: 29, y: 1470 },
         { texto: '- Coordenadora Dirigente Regional de Ensino de Mar\u00edlia -', italic: false, color: '#FFFFFF', size: 27, y: 1508 },
         { texto: 'demar@educacao.sp.gov.br', italic: true, color: '#0563C1', size: 25, y: 1564 }
     ];
