@@ -15,6 +15,13 @@
     var PDFJS_WORKER = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.worker.min.js';
     var CAPA_PADRAO_URL = 'assets/boletim/capa-uremar.png';
 
+    /* Rodapé fixo da capa (conforme modelo). Ajuste aqui se o nome/cargo mudar. */
+    var CAPA_RODAPE = [
+        { texto: 'Prof.\u00aa Dr.\u00aa Ana Luiza Bernardo Guimar\u00e3es', italic: true, color: '#FFFFFF', size: 29, y: 1470 },
+        { texto: '- Coordenadora Dirigente Regional de Ensino de Mar\u00edlia -', italic: false, color: '#FFFFFF', size: 27, y: 1508 },
+        { texto: 'demar@educacao.sp.gov.br', italic: true, color: '#0563C1', size: 25, y: 1564 }
+    ];
+
     /* Imagens menores que isso (ícones/bullets) são ignoradas */
     var IMG_MIN_AREA = 10000;
     /* Largura máxima da imagem no DOCX (px a 96 dpi; A4 útil ≈ 602 px) */
@@ -22,10 +29,12 @@
     var IMG_MAX_HEIGHT = 700;
 
     var elInput = null, elLer = null, elDocx = null;
+    var elAno = null, elNumero = null, elData = null;
     var elPreview = null, elMsg = null, elStatus = null, elResumo = null;
     var blocos = [];
     var nomeBase = 'boletim-semanal';
     var capaBytes = null;
+    var capaBaseImg = null;
     var previewUrls = [];
 
     /* ---------- utilitários ---------- */
@@ -296,6 +305,29 @@
         });
     }
 
+    function dataPorExtenso(iso) {
+        var m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+        if (!m) return '';
+        var meses = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+        var dia = parseInt(m[3], 10);
+        var mes = meses[parseInt(m[2], 10) - 1];
+        var ano = m[1];
+        if (!mes || !dia) return '';
+        return 'Marília, ' + dia + ' de ' + mes + ' de ' + ano + '.';
+    }
+
+    function anoDaData(iso) {
+        var m = String(iso || '').match(/^(\d{4})-/);
+        return m ? m[1] : String(new Date().getFullYear());
+    }
+
+    function hojeIso() {
+        var d = new Date();
+        var mm = String(d.getMonth() + 1).padStart(2, '0');
+        var dd = String(d.getDate()).padStart(2, '0');
+        return d.getFullYear() + '-' + mm + '-' + dd;
+    }
+
     /* ---------- imagens do PDF ---------- */
 
     function imagemParaBloco(obj) {
@@ -423,14 +455,9 @@
                                     paginasConteudo.push({ pagina: paginaAtual, blocos: [], imagens: [] });
                                     return Promise.resolve();
                                 }
-                                /* só interessa a imagem da página 1 (capa do boletim) */
-                                if (paginaAtual !== 1) {
-                                    paginasConteudo.push({ pagina: paginaAtual, blocos: blocosPagina, imagens: [] });
-                                    return Promise.resolve();
-                                }
-                                return extrairImagensPagina(p, opList).then(function (imgs) {
-                                    paginasConteudo.push({ pagina: paginaAtual, blocos: blocosPagina, imagens: imgs });
-                                });
+                                /* não embute imagens do PDF no DOCX (a capa padrão já é a primeira página) */
+                                paginasConteudo.push({ pagina: paginaAtual, blocos: blocosPagina, imagens: [] });
+                                return Promise.resolve();
                             };
 
                             return processarImagens().then(function () {
@@ -575,16 +602,68 @@
         });
     }
 
-    function carregarCapaPadrao() {
-        if (capaBytes) return Promise.resolve(capaBytes);
-        return fetch(CAPA_PADRAO_URL).then(function (resp) {
-            if (!resp.ok) throw new Error('HTTP ' + resp.status);
-            return resp.arrayBuffer();
-        }).then(function (buf) {
-            capaBytes = new Uint8Array(buf);
-            return capaBytes;
-        }).catch(function () {
-            throw new Error('Não foi possível carregar a capa padrão (' + CAPA_PADRAO_URL + ').');
+    function carregarCapaBase() {
+        if (capaBaseImg) return Promise.resolve(capaBaseImg);
+        return new Promise(function (resolve, reject) {
+            var img = new Image();
+            img.onload = function () { capaBaseImg = img; resolve(img); };
+            img.onerror = function () { reject(new Error('Não foi possível carregar a capa padrão (' + CAPA_PADRAO_URL + ').')); };
+            img.src = CAPA_PADRAO_URL;
+        });
+    }
+
+    function desenharCapa(ano, numero, dataIso) {
+        return carregarCapaBase().then(function (img) {
+            var canvas = document.createElement('canvas');
+            canvas.width = img.width;
+            canvas.height = img.height;
+            var ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0);
+
+            var verde = '#92D050';
+            // limpa áreas de texto dinâmico (por segurança)
+            ctx.fillStyle = verde;
+            ctx.fillRect(170, 720, 500, 90);
+            ctx.fillRect(780, 800, 430, 60);
+            ctx.fillRect(60, 1440, 1135, 155);
+
+            // Ano / número
+            var anoTxt = String(ano || '').trim();
+            var numTxt = String(numero || '').trim();
+            var anoNum = anoDaData(dataIso);
+            var linhaAno = 'Ano ' + anoTxt + ' – nº' + numTxt + '/' + anoNum;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '50px Calibri, Arial, sans-serif';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText(linhaAno, 189, 785);
+
+            // Data
+            var dataTxt = dataPorExtenso(dataIso);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '25px Calibri, Arial, sans-serif';
+            ctx.textAlign = 'right';
+            ctx.textBaseline = 'alphabetic';
+            ctx.fillText(dataTxt, 1194, 838);
+
+            // Rodapé fixo
+            CAPA_RODAPE.forEach(function (r) {
+                ctx.fillStyle = r.color;
+                ctx.font = (r.italic ? 'italic ' : '') + r.size + 'px Calibri, Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'alphabetic';
+                ctx.fillText(r.texto, canvas.width / 2, r.y);
+            });
+
+            return new Promise(function (resolve, reject) {
+                canvas.toBlob(function (blob) {
+                    if (!blob) return reject(new Error('Falha ao gerar a capa.'));
+                    var reader = new FileReader();
+                    reader.onload = function () { resolve(new Uint8Array(reader.result)); };
+                    reader.onerror = function () { reject(new Error('Falha ao ler a capa gerada.')); };
+                    reader.readAsArrayBuffer(blob);
+                }, 'image/png');
+            });
         });
     }
 
@@ -595,12 +674,19 @@
             return;
         }
         var D = window.docx;
+        var ano = elAno ? String(elAno.value || '').trim() : '';
+        var numero = elNumero ? String(elNumero.value || '').trim() : '';
+        var dataIso = elData ? String(elData.value || '').trim() : '';
+
+        if (!ano) { setMsg('Informe o ano da capa (ex.: VI).', 'error'); if (elAno) elAno.focus(); return; }
+        if (!numero) { setMsg('Informe o número do boletim URE.', 'error'); if (elNumero) elNumero.focus(); return; }
+        if (!dataIso) { setMsg('Informe a data da capa.', 'error'); if (elData) elData.focus(); return; }
 
         setMsg('Gerando DOCX…', 'success');
         elDocx.disabled = true;
         elDocx.textContent = 'Gerando…';
 
-        carregarCapaPadrao().then(function (capa) {
+        desenharCapa(ano, numero, dataIso).then(function (capa) {
             var children = montarChildren(D);
             var pageA4 = { width: 11906, height: 16838 }; /* twips */
             var capaParagrafo = new D.Paragraph({
@@ -627,8 +713,17 @@
                         properties: {
                             page: {
                                 size: pageA4,
-                                margin: { top: 1134, right: 1134, bottom: 1134, left: 1134, header: 708, footer: 708, gutter: 0 }
+                                margin: { top: 1134, right: 1134, bottom: 1134, left: 1134, header: 708, footer: 708, gutter: 0 },
+                                pageNumbers: { start: 1, formatType: 'decimal' }
                             }
+                        },
+                        footers: {
+                            default: new D.Footer({
+                                children: [new D.Paragraph({
+                                    alignment: D.AlignmentType.RIGHT,
+                                    children: [new D.TextRun({ children: [D.PageNumber.CURRENT], font: 'Calibri', size: 20 })]
+                                })]
+                            })
                         },
                         children: children
                     }
@@ -718,11 +813,16 @@
         elInput = $('boletim-file');
         elLer = $('boletim-ler');
         elDocx = $('boletim-docx');
+        elAno = $('boletim-ano');
+        elNumero = $('boletim-numero');
+        elData = $('boletim-data');
         elPreview = $('boletim-preview');
         elMsg = $('boletim-msg');
         elStatus = $('boletim-status');
         elResumo = $('boletim-resumo');
         if (!elInput || !elLer || !elDocx) return;
+
+        if (elData && !elData.value) elData.value = hojeIso();
 
         elLer.addEventListener('click', ler);
         elDocx.addEventListener('click', gerarDocx);

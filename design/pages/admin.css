@@ -202,3 +202,8 @@ body { font-family: Arial, sans-serif; background-color: var(--surface-2); margi
 .boletim-status { margin-top:10px; font-size:.85rem; color:var(--text-muted); display:none; }
 .boletim-resumo { display:none; gap:8px; flex-wrap:wrap; margin-top:12px; }
 .boletim-resumo span { background:var(--surface-3); border:1px solid var(--border); border-radius:999px; padding:4px 10px; font-size:.8rem; color:var(--text-muted); }
+.boletim-campos { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px; margin-bottom:16px; }
+.boletim-campos .form-group { margin-bottom:0; }
+.boletim-campos input[type="date"] { padding:10px 12px; border:1px solid var(--border); border-radius:6px; font-size:14px; outline:none; width:100%; box-sizing:border-box; background:var(--surface); color:var(--text); }
+.boletim-campos input[type="date"]:focus { border-color:var(--accent); }
+@media (max-width: 640px) { .boletim-campos { grid-template-columns:1fr; } }

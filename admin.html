@@ -769,7 +769,21 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
                 <div class="form-group">
                     <label for="boletim-file">Boletim em PDF (.pdf)</label>
                     <input type="file" id="boletim-file" accept=".pdf,application/pdf">
-                    <span class="help-text">Envie o boletim da semana. O conteúdo é lido e separado em títulos e subtítulos conforme o documento original, mantendo a imagem da página 1 do boletim. A primeira página do DOCX será sempre a capa padrão da Unidade Regional de Ensino de Marília.</span>
+                    <span class="help-text">Envie o boletim da semana. O conteúdo é lido e separado em títulos e subtítulos conforme o documento original. A primeira página do DOCX será sempre a capa padrão da Unidade Regional de Ensino de Marília, com o ano, o número e a data informados.</span>
+                </div>
+                <div class="boletim-campos">
+                    <div class="form-group">
+                        <label for="boletim-ano">Ano</label>
+                        <input type="text" id="boletim-ano" placeholder="Ex.: VI" maxlength="16" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="boletim-numero">Número do boletim URE</label>
+                        <input type="text" id="boletim-numero" placeholder="Ex.: 49" maxlength="16" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label for="boletim-data">Data da capa</label>
+                        <input type="date" id="boletim-data">
+                    </div>
                 </div>
                 <div id="boletim-msg" class="msg"></div>
                 <div class="actions">
