@@ -649,13 +649,6 @@
             var ctx = canvas.getContext('2d');
             ctx.drawImage(img, 0, 0);
 
-            var verde = '#92D050';
-            // limpa áreas de texto dinâmico (por segurança)
-            ctx.fillStyle = verde;
-            ctx.fillRect(170, 720, 500, 90);
-            ctx.fillRect(780, 800, 430, 60);
-            ctx.fillRect(60, 1440, 1135, 155);
-
             // Ano / número
             var anoTxt = String(ano || '').trim();
             var numTxt = String(numero || '').trim();
