@@ -12,6 +12,9 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
     <link rel="stylesheet" href="design/app.css">
     <link rel="stylesheet" href="design/pages/admin.css">
 <script src="design/theme.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.11.338/pdf.min.js" defer></script>
+<script src="https://unpkg.com/docx@8.5.0/build/index.umd.js" defer></script>
+<script src="js/boletim.js" defer></script>
 </head>
 <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -35,6 +38,7 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
             <button type="button" id="tab-btn-usuarios" onclick="abrirTab(event, 'usuarios')">Usuários</button>
             <button type="button" id="tab-btn-analytics" onclick="abrirTab(event, 'analytics')">Analytics</button>
             <button type="button" id="tab-btn-analytics-usuarios" onclick="abrirTab(event, 'analytics-usuarios')">Usuários Detalhado</button>
+            <button type="button" id="tab-btn-boletim" onclick="abrirTab(event, 'boletim')">Boletim Semanal</button>
         </div>
 
         <!-- ABA: Atualizações -->
@@ -754,6 +758,28 @@ try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.docu
                 </table>
             </div>
             <div id="an-usuario-detalhe" class="an-detail"></div>
+        </div>
+
+        <!-- ABA: Boletim Semanal (PDF -> DOCX) -->
+        <div id="tab-boletim" class="adm-tab-panel">
+            <div class="card">
+                <div class="modal-header">
+                    <h3>Boletim Semanal — Subsecretarias</h3>
+                </div>
+                <div class="form-group">
+                    <label for="boletim-file">Boletim em PDF (.pdf)</label>
+                    <input type="file" id="boletim-file" accept=".pdf,application/pdf">
+                    <span class="help-text">Envie o boletim da semana. O conteúdo é lido e separado em títulos e subtítulos conforme o documento original, preservando a página inicial (capa).</span>
+                </div>
+                <div id="boletim-msg" class="msg"></div>
+                <div class="actions">
+                    <button type="button" id="boletim-ler" class="btn-cancel">1. Ler e Pré-visualizar</button>
+                    <button type="button" id="boletim-docx" class="btn-save" disabled>2. Salvar como DOCX</button>
+                </div>
+                <div id="boletim-resumo" class="boletim-resumo"></div>
+                <div id="boletim-status" class="boletim-status"></div>
+                <div id="boletim-preview" class="boletim-preview"></div>
+            </div>
         </div>
     </main>
 
